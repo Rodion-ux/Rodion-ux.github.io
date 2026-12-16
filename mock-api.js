@@ -1,7 +1,9 @@
 (() => {
   const club = { id: 1, slug: 'product', name: 'Продуктовая стратегия' };
-  const user = { id: 12, email: 'alex@example.test', is_platform_admin: false };
+  const club2 = { id: 2, slug: 'design-club', name: 'Клуб продуктовых дизайнеров' };
+  const user = { id: 12, name: 'Родион Проводин', email: 'rodion@edplace.ru', is_platform_admin: false, can_manage_finance: true };
   const base = '/app/communities/1';
+  const adminBase = '/admin/communities/1';
   const home = base + '/dashboard';
   const join = '/participant/entry/product';
   const routes = {
@@ -15,6 +17,25 @@
     people: base + '/members',
     events: base + '/events',
     materials: base + '/materials',
+    personal: '/app',
+    security: '/app/security',
+    author: '/admin',
+    'author-home': adminBase,
+    'author-prep': adminBase + '/preparation',
+    'author-crm': adminBase + '/crm',
+    'author-cohorts': adminBase + '/cohorts',
+    'author-offers': adminBase + '/offers',
+    'author-feed': adminBase + '/feed',
+    'author-events': adminBase + '/events',
+    'author-materials': adminBase + '/materials',
+    'author-access': adminBase + '/access',
+    'author-analytics': adminBase + '/analytics',
+    'author-positioning': adminBase + '/positioning',
+    'author-branding': adminBase + '/branding',
+    'author-storefront': adminBase + '/storefront',
+    'author-welcome': adminBase + '/welcome',
+    'author-legal': adminBase + '/legal-documents',
+    'author-finance': '/admin/finance',
   };
 
   const STORE_KEY = 'clubhub_tma_demo_state_v1';
@@ -164,10 +185,90 @@
       return jsonResponse({ user: null });
     }
     if (p === '/api/auth/session') {
-      return jsonResponse(st.logged ? session : { ...session, user: null, preferredClub: null, destination: null, participant_communities: [] });
+      return jsonResponse(st.logged ? { ...session, communities: [club, club2] } : { ...session, user: null, preferredClub: null, destination: null, communities: [], participant_communities: [] });
     }
     if (p === '/api/auth/identity') return jsonResponse({ user });
     if (p === '/api/auth/capabilities') return jsonResponse({ passkey_enabled: false, telegram_biometric_enabled: false });
+    if (p === '/api/auth/credentials') return jsonResponse({ credentials: [] });
+    if (p === '/api/auth/sessions') return jsonResponse({ sessions: [{ id: 's-cur', method: 'email_code', user_agent: navigator.userAgent, current: true, last_seen_at: new Date().toISOString() }] });
+    if (p === '/api/finance/access-alerts') return jsonResponse({ user_id: user.id, alerts: [] });
+    if (p === '/api/author/finance') return jsonResponse({
+      entries: [
+        { id: 1, payment_id: 901, kind: 'subscription', gross_minor: 490000, author_minor: 441000, commission_minor: 49000, occurred_at: '2026-12-14T11:20:00Z' },
+        { id: 2, payment_id: 902, kind: 'offer', gross_minor: 1500000, author_minor: 1350000, commission_minor: 150000, occurred_at: '2026-12-12T15:10:00Z' },
+      ],
+      balance_at: '2026-12-16T11:30:00Z', currency: 'RUB',
+      gross_minor: 1990000, author_minor: 1791000, commission_minor: 199000,
+      mature_minor: 1350000, immature_minor: 441000, reserved_minor: 0, paid_minor: 3200000, pending_refund_minor: 0,
+      sources: [
+        { kind: 'subscription', gross_minor: 490000, author_minor: 441000, commission_minor: 49000 },
+        { kind: 'offer', gross_minor: 1500000, author_minor: 1350000, commission_minor: 150000 },
+      ],
+    });
+    if (p === '/api/author/payment-profile') return jsonResponse({
+      directory_configured: true, can_request_payout: true, account_ownership_verified: true,
+      profile: { category: 'self_employed', revision: 2, recipient: { full_name: 'Проводин Родион Александрович', inn: '770123456789' }, directory_status: 'verified', directory_reason: null, directory_revision: 2, directory_checked_at: '2026-12-01T10:00:00Z', directory_attempted_at: null, directory_next_attempt_at: null, npd_status: 'confirmed', npd_checked_at: '2026-12-10T09:00:00Z', npd_next_attempt_at: null },
+    });
+    if (p === '/api/author/payouts') return jsonResponse({
+      available_minor: 1350000,
+      payouts: [{ id: 1, amount_minor: 3200000, currency: 'RUB', status: 'paid', estimated_date: '2026-12-05', actual_transfer_date: '2026-12-05', actual_received_date: '2026-12-05', schedule_blocker: null, recipient_snapshot: { category: 'self_employed' } }],
+    });
+    if (p === '/api/author/payout-documents' || p === '/api/author/tax-documents') return jsonResponse({ documents: [], data: [] });
+    if (p === '/api/participant/home') return jsonResponse({ user, unavailable_memberships: [] });
+    const adminMatch = p.match(/^\/api\/admin\/communities\/(\d+)(\/.*)?$/);
+    if (adminMatch) {
+      const cid = Number(adminMatch[1]);
+      const sub = adminMatch[2] || '';
+      const aSettings = {
+        id: cid, name: cid === 2 ? club2.name : club.name, slug: cid === 2 ? club2.slug : club.slug,
+        positioning_complete: cid === 1, competency_suggestions: ['Продуктовая стратегия', 'Исследования', 'UX-дизайн'],
+        positioning: community.positioning,
+        author_card: { biography: 'Продуктовый дизайнер и основатель КлабХаба.', credentials: '10+ лет в продуктовом дизайне' },
+        storefront_publication: { published: true, show_totals: true, name: 'Родион Проводин', biography: 'Продуктовый дизайнер и основатель КлабХаба.', facts: { countries: 8, project_reviews_per_year: 48, matches_per_day: 12 } },
+        branding: { custom_colors_enabled: false, custom_logo_enabled: true, name: cid === 2 ? club2.name : club.name, accent_color: '#f97316', accent_color_end: '#e6550a', accent_gradient_angle: 135, welcome_text: 'Добро пожаловать в клуб! Начните со знакомства и ближайшего разбора.', logo_url: null },
+        legal_versions: [{ id: 1, kind: 'rules', version: 2, content: 'Правила сообщества: уважаем друг друга, делимся опытом без спама.', created_at: '2026-12-10T10:00:00Z' }],
+      };
+      if (sub === '/enter') return jsonResponse({ ok: true });
+      if (sub === '/settings') return jsonResponse(aSettings);
+      if (sub === '/analytics') return jsonResponse({
+        admission_readiness: { platform_documents_ready: true, missing_platform_documents: [] },
+        launch: { positioning: true, branding: true, documents: cid === 1, access: true, publication: cid === 1, material: cid === 1, event: cid === 1 },
+        calculated_at: '2026-12-16T11:30:00Z', cutoff: '2026-12-16T11:30:00Z', stale: false,
+        members: { total: cid === 1 ? 32 : 0, active7: cid === 1 ? 24 : 0 },
+        weekly: { posts: 14, rsvp: 19, matches: 8 },
+        funnel: [
+          { key: 'entered', count: 32, status: 'measured' }, { key: 'activated', count: 27, status: 'measured' },
+          { key: 'engaged', count: 24, status: 'measured' }, { key: 'rsvp', count: 19, status: 'measured' },
+          { key: 'attended', count: 15, status: 'measured' }, { key: 'offer', count: 9, status: 'measured' }, { key: 'paid', count: 6, status: 'measured' },
+        ],
+        qualification: null,
+      });
+      if (sub === '/access') return jsonResponse({
+        community_id: cid, mode: 'free', checklist: ['profile', 'introduction', 'event'],
+        catalogue: [{ key: 'profile', label: 'Заполнить профиль', available: true }, { key: 'introduction', label: 'Представиться в ленте', available: true }],
+        entry_url: 'https://rodion-ux.github.io/tma/?to=start', telegram_entry_url: 'https://t.me/edplacestage_bot/app?startapp=start',
+        admission_readiness: { platform_documents_ready: true, missing_platform_documents: [] },
+        payment_readiness: { status: 'ready', tariffs: [{ title: 'Клуб на месяц', amount_minor: 490000, period_months: 1 }] },
+      });
+      if (sub === '/participant-invitations') return jsonResponse({ data: [{ id: 101, community_id: cid, created_at: '2026-12-12T10:00:00Z', expires_at: null, use_limit: 50, use_count: 12, revoked_at: null }] });
+      if (sub === '/welcome') return jsonResponse({ home_blocks: { events: true, discussions: true, offer: true }, revision: 3, screens: [{ id: 's1', type: 'welcome', title: 'Добро пожаловать', body: 'Короткое знакомство с ритмом и правилами клуба.' }], video: null, published_version_id: 12, source: { positioning: community.positioning, branding: aSettings.branding, community: club } });
+      if (sub === '/welcome/preview') return jsonResponse({ screens: [], video: null, community: club, branding: aSettings.branding, checklist: [], dashboard: { community: club, branding: aSettings.branding, access_mode: 'free', member_total: 32, event_total: 4, home_blocks: { events: true, discussions: true, offer: true }, checklist: [], next_action: null, welcome_completed: true }, today: { event, person: null, post: defaultPosts[0] } });
+      if (sub === '/storefront') return jsonResponse({ version: 4, published: true, review_token: 'demo', slug: 'product', access_mode: 'free', draft: { name: club.name, welcome_text: aSettings.branding.welcome_text, positioning: community.positioning, hero_slides: [{ title: 'Живые разборы каждую неделю', body: 'Приносите реальные задачи.' }], hero_cards: [{ title: 'Познакомиться с коллегами', body: 'Подбор по целям' }], show_logo: true, show_portrait: true, show_participants: true, show_materials: true, author_name: 'Родион Проводин', biography: aSettings.author_card.biography, facts: { countries: 8, project_reviews_per_year: 48, matches_per_day: 12 }, visibility: { about: true, author: true, facts: true } }, preview_assets: { logo_url: null, portrait_url: null, metrics: { participants: 32, materials: 14 } } });
+      if (sub === '/offer-notifications') return jsonResponse({ unread_count: cid === 1 ? 2 : 0 });
+      if (sub === '/events') return jsonResponse({ ...page, data: cid === 1 ? [{ ...event, local_starts_at: '2027-01-18T18:00', location: null, audience: null, preparation: null, going_day_reminder: true, going_hour_reminder: true, maybe_day_reminder: false }] : [], total: cid === 1 ? 1 : 0, rituals: [], ritual_last_page: 1, day_totals: {} });
+      if (sub === '/events/42') return jsonResponse({ event: { ...event, local_starts_at: '2027-01-18T18:00', location: null, audience: null, preparation: null, going_day_reminder: true, going_hour_reminder: true, maybe_day_reminder: false } });
+      if (sub === '/events/42/rsvps') return jsonResponse({ ...page, data: [{ id: 1, user_id: 2, name: 'Дарья Смирнова', email: 'daria@example.test', status: 'going', attended_at: null, attendance_marked_at: null, attendance_marked_by: null, created_at: '2026-12-14T10:00:00Z', updated_at: '2026-12-14T10:00:00Z' }], total: 1, event, deleted_at: null, event_total: 1, going_count: 6, maybe_count: 2, attended_count: 0, next_ritual: null });
+      if (sub === '/members' || sub === '/crm/members') return jsonResponse({ data: [{ user_id: 2, name: 'Дарья Смирнова', email: 'daria@example.test', status: 'active', membership_status: 'active', author_participation: false, removed: false, manual_granted: false, manual_revoked: false, access: true, subscription_status: 'active', activity7: 9, activity30: 28, last_action: 'feed_post_created', last_action_at: '2026-12-16T10:15:00Z', welcome_completed: true, checklist: [] }, { user_id: 3, name: 'Иван Петров', email: 'ivan@example.test', status: 'active', membership_status: 'active', author_participation: false, removed: false, manual_granted: true, manual_revoked: false, access: true, subscription_status: null, activity7: 5, activity30: 14, last_action: 'event_rsvp_changed', last_action_at: '2026-12-15T18:40:00Z', welcome_completed: true, checklist: [] }], meta: { current_page: 1, last_page: 1, total: 2 }, calculated_at: '2026-12-16T11:30:00Z' });
+      if (sub === '/applications') return jsonResponse({ applications: [{ id: 501, user_id: 9, decision: 'pending', profile: { display_name: 'Максим Орлов', city: 'Москва', request: 'Разобрать стратегию' }, answers: [] }], has_more: false });
+      if (sub === '/cohorts') return jsonResponse({ ...page, data: [{ id: 1, community_id: cid, name: 'Поток «Запуск 2026»', description: 'Участники первого запуска клуба', member_count: 18 }, { id: 2, community_id: cid, name: 'Менторы и эксперты', description: 'Приглашённые практики для разборов', member_count: 6 }], total: 2 });
+      if (sub === '/offers') return jsonResponse({ ...page, data: [{ id: 1, community_id: cid, title: 'Индивидуальный продуктовый разбор', summary: '60 минут разбора вашего продукта 1-на-1.', status: 'published', published: true, price_minor: 1500000, currency: 'RUB', unread_count: 2, leads_count: 7 }], total: 1 });
+      if (sub === '/offers/tariffs' || sub === '/tariffs' || sub === '/billing-tariffs') return jsonResponse({ tariffs: [{ id: 1, seller_user_id: user.id, kind: 'subscription', subject_id: null, title: 'Клуб на месяц', amount_minor: 490000, period_months: 1, active: true }] });
+      if (sub === '/feed/settings') return jsonResponse({ types, tags, allow_participant_posts: true, moderation_mode: 'post' });
+      if (sub === '/feed/moderation' || sub === '/feed') return jsonResponse({ ...page, types, tags, data: defaultPosts, total: defaultPosts.length, can_configure: true, moderation_counts: { hidden_posts: 0, hidden_comments: 0 } });
+      if (sub === '/materials') return jsonResponse({ ...page, data: [{ id: 1, community_id: cid, title: 'Чек-лист запуска Telegram Mini App', description: 'Пошаговая проверка от витрины до первого возврата.', category: 'Запуск', competency_tags: ['Продукт'], featured_month: null, type: 'guide', format: 'article', body: 'Чек-лист', url: null, file_name: null, file_size: null, download_allowed: true, access: 'community', cohort_id: null, status: 'published', created_at: '2026-12-10T11:00:00Z', updated_at: '2026-12-14T11:00:00Z' }], total: 1, categories: [], can_manage: true, can_configure: true, competency_suggestions: ['Продуктовая стратегия', 'Исследования'] });
+      if (sub === '/legal-documents') return jsonResponse({ versions: aSettings.legal_versions, platform_documents: [] });
+      return jsonResponse({ ...page, ok: true });
+    }
     if (p === '/api/auth/email/start') {
       const body = await readBody(init);
       const email = String(body.email || 'alex@example.test');
