@@ -385,22 +385,59 @@
     if (p.endsWith('/rsvp')) return jsonResponse({ rsvp });
     if (p.endsWith('/events/42')) return jsonResponse({ event: eventObj });
     if (p.endsWith('/communities')) return jsonResponse({ data: [club] });
-    if (p.endsWith('/profile') || p.endsWith('/profile/matching')) return jsonResponse({ profile: null, competencies: [] });
-    if (p.endsWith('/recommendations')) return jsonResponse({ status: 'ready', data: [] });
-    if (p.endsWith('/networking/matches')) return jsonResponse({ ...page, incomingRequests: [], incomingRequestCount: 0 });
+    const participantMembers = [
+      { user_id: 2, community_id: 1, photo_url: null, display_name: 'Дарья Смирнова', biography: 'Руковожу продуктовой командой в B2B SaaS. Запустила 3 новых направления с нуля до $1M ARR.', city: 'Москва', niche: 'Продукт', profession: 'Head of Product', competencies: ['Продуктовая стратегия', 'Исследования', 'Рост', 'Юнит-экономика'], help: 'Помогу разобрать воронку активации, приоритизацию бэклога и структуру интервью с клиентами.', request: 'Ищу опыт запуска платных подписок в Telegram Mini App и кейсы удержания.', links: ['https://t.me/daria_pm'], matching_visible: true, matching_hidden: false, telegram_contact: '@daria_pm' },
+      { user_id: 3, community_id: 1, photo_url: null, display_name: 'Иван Петров', biography: 'Основатель дизайн-студии и продуктовый дизайнер. Специализируюсь на дизайн-системах и мобильных продуктах.', city: 'Санкт-Петербург', niche: 'Дизайн', profession: 'Product Design Lead', competencies: ['UX-дизайн', 'Дизайн-системы', 'Прототипирование'], help: 'Разберу интерфейс вашего продукта, подскажу, как упростить онбординг и поднять конверсию.', request: 'Ищу сильного продакта или фаундера для обмена опытом по AI-инструментам.', links: ['https://t.me/ivan_ux'], matching_visible: true, matching_hidden: false, telegram_contact: '@ivan_ux' },
+      { user_id: 4, community_id: 1, photo_url: null, display_name: 'Анна Соколова', biography: 'Growth-маркетолог и исследователь. Выстраиваю CJM, реферальные механики и retention-коммуникации.', city: 'Казань', niche: 'Маркетинг', profession: 'Growth Lead', competencies: ['Рост', 'Исследования', 'Retention'], help: 'Поделюсь рабочими сценариями возврата пользователей и шаблоном когортного анализа.', request: 'Интересны кейсы комьюнити-маркетинга и партнёрских запусков.', links: ['https://t.me/anna_growth'], matching_visible: true, matching_hidden: false, telegram_contact: '@anna_growth' },
+      { user_id: 5, community_id: 1, photo_url: null, display_name: 'Максим Орлов', biography: 'Технический директор и сооснователь EdTech-стартапа. Собираю быстрые MVP и AI-агентов.', city: 'Москва', niche: 'Разработка', profession: 'CTO / Co-founder', competencies: ['Архитектура', 'AI-продукты', 'MVP'], help: 'Подскажу, как быстро проверить гипотезу без переписывания бэкенда и выбрать стек.', request: 'Ищу контакты экспертов по B2B-продажам и корпоративным пилотам.', links: ['https://t.me/max_cto'], matching_visible: true, matching_hidden: false, telegram_contact: '@max_cto' },
+    ];
+    const ownProfile = { user_id: 12, community_id: 1, photo_url: null, display_name: 'Родион Проводин', biography: 'Продуктовый дизайнер и основатель КлабХаба.', city: 'Москва', niche: 'Дизайн', profession: 'Product Designer', competencies: ['Продуктовая стратегия', 'UX-дизайн', 'Рост'], help: 'Помогу с продуктовым дизайном и архитектурой Mini App.', request: 'Обмен опытом по запуску и росту закрытых сообществ.', links: ['https://t.me/rodion_ux'], matching_visible: true, matching_hidden: false, telegram_contact: '@rodion_ux' };
+    const libraryMaterials = [
+      { id: 1, community_id: 1, title: 'Чек-лист запуска Telegram Mini App', description: 'Пошаговая проверка от витрины и согласий до первого возврата участника в клуб.', category: 'Запуск', competency_tags: ['Продуктовая стратегия', 'UX-дизайн'], featured_month: '2026-12', type: 'start_here', format: 'article', body: '## 1. Первый экран и ценность\nУчастник за 5 секунд понимает, для кого клуб и что он получит после вступления.\n\n## 2. Безболезненный вход\nСократите количество шагов до первого полезного действия и покажите понятную цель.\n\n## 3. Первый возврат\nЗапланируйте ближайшую встречу и закрепите пост знакомства в ленте.', url: null, file_name: null, file_size: null, download_allowed: true, access: 'community', cohort_id: null, status: 'published', saved: true, created_at: '2026-12-10T11:00:00Z', updated_at: '2026-12-14T11:00:00Z' },
+      { id: 2, community_id: 1, title: 'Шаблон интервью с пользователями (CustDev)', description: 'Готовые вопросы, которые помогают вскрыть реальную боль без наводящих подсказок.', category: 'Исследования', competency_tags: ['Исследования', 'Продукт'], featured_month: null, type: 'template', format: 'article', body: '## Структура интервью на 25 минут\n1. Контекст последней задачи (без упоминания вашего решения).\n2. Что пошло не так и сколько времени/денег потеряли.\n3. Как решают проблему сейчас и за что уже платят.', url: null, file_name: null, file_size: null, download_allowed: true, access: 'community', cohort_id: null, status: 'published', saved: false, created_at: '2026-12-09T16:30:00Z', updated_at: '2026-12-12T16:30:00Z' },
+      { id: 3, community_id: 1, title: 'Гайд: как поднять активацию в первую неделю', description: 'Разбор 7 механик онбординга: выбор цели, быстрый профиль и первый мэтч.', category: 'Рост', competency_tags: ['Рост', 'Retention'], featured_month: null, type: 'guide', format: 'article', body: '## Главный принцип\nНе просите заполнить 15 полей сразу — сначала дайте выбрать цель и покажите, зачем заполнять профиль.', url: null, file_name: null, file_size: null, download_allowed: true, access: 'community', cohort_id: null, status: 'published', saved: false, created_at: '2026-12-08T14:00:00Z', updated_at: '2026-12-11T10:00:00Z' },
+      { id: 4, community_id: 1, title: 'Запись разбора: метрики и экономика подписок', description: 'Живой разбор 3 кейсов участников клуба с цифрами конверсии и churn.', category: 'Разборы', competency_tags: ['Юнит-экономика', 'Продуктовая стратегия'], featured_month: null, type: 'recording', format: 'link', body: null, url: 'https://example.test/watch/metrics-review', file_name: null, file_size: null, download_allowed: false, access: 'community', cohort_id: null, status: 'published', saved: false, created_at: '2026-12-05T18:00:00Z', updated_at: '2026-12-06T09:00:00Z' },
+    ];
+    if (p.endsWith('/profile') || p.endsWith('/profile/matching')) return jsonResponse({ profile: st.profile || ownProfile, competencies: ['Продуктовая стратегия', 'Исследования', 'UX-дизайн', 'Рост', 'Юнит-экономика'] });
+    if (p.endsWith('/recommendations')) return jsonResponse({ status: 'ready', data: participantMembers.map((m, i) => ({ ...m, relevance_label: i < 2 ? 'high' : 'possible', viewed: false })) });
+    if (p.endsWith('/networking/candidates') || p.endsWith('/networking/swipe')) return jsonResponse({ candidate: participantMembers[0], candidates: participantMembers, remaining: participantMembers.length, matched: false });
+    if (p.endsWith('/networking/matches')) return jsonResponse({ ...page, data: [{ id: 1, created_at: '2026-12-15T12:00:00Z', profile: participantMembers[0], telegram: 'https://t.me/daria_pm' }], total: 1, incomingRequests: [{ id: 10, participant: participantMembers[1] }], incomingRequestCount: 1 });
+    if (/\/networking\/matches\/\d+$/.test(p)) return jsonResponse({ match: { id: 1, profile: participantMembers[0] }, starter: 'Привет! Увидел в клубе твой опыт в B2B SaaS — буду рад обменяться инсайтами по активации.', telegram_url: 'https://t.me/daria_pm' });
     if (p.endsWith('/rituals')) return jsonResponse({ rituals: [], can_moderate: false, can_propose: false });
     if (p.endsWith('/event-proposals')) return jsonResponse({ proposals: [], can_moderate: false });
-    if (p.endsWith('/curriculum')) return jsonResponse({ data: [], progress: { total: 0, completed: 0 }, can_configure: false });
+    if (p.endsWith('/curriculum')) return jsonResponse({ data: [{ id: 1, title: 'Неделя 1 · Фундамент продукта', description: 'От интервью до проверки спроса', lessons: [{ id: 101, title: 'Чек-лист запуска Telegram Mini App', material_id: 1, completed: true }, { id: 102, title: 'Шаблон интервью с пользователями', material_id: 2, completed: false }] }, { id: 2, title: 'Неделя 2 · Активация и рост', description: 'Удержание и экономика клуба', lessons: [{ id: 201, title: 'Гайд: как поднять активацию', material_id: 3, completed: false }] }], progress: { total: 3, completed: 1 }, can_configure: false });
+    if (p.endsWith('/materials')) {
+      const qText = (q.get('q') || '').toLowerCase();
+      const cat = q.get('category') || '';
+      const filtered = libraryMaterials.filter((m) => (!qText || (m.title + m.description).toLowerCase().includes(qText)) && (!cat || m.category === cat));
+      return jsonResponse({ ...page, data: filtered, total: filtered.length, featured_materials: [libraryMaterials[0]], competency_suggestions: ['Продуктовая стратегия', 'Исследования', 'UX-дизайн', 'Рост'], can_manage: false, can_configure: false });
+    }
+    if (/\/materials\/\d+$/.test(p)) {
+      const mid = Number(p.split('/').pop());
+      const mat = libraryMaterials.find((m) => m.id === mid) || libraryMaterials[0];
+      return jsonResponse({ material: mat, saved: Boolean(mat.saved), position: 0 });
+    }
     if (p.endsWith('/members')) {
+      const qText = (q.get('q') || '').toLowerCase();
+      const city = q.get('city') || '';
+      const niche = q.get('niche') || '';
+      const comp = q.get('competency') || '';
+      const filtered = participantMembers.filter((m) => (!qText || (m.display_name + m.help + m.request + m.profession).toLowerCase().includes(qText)) && (!city || m.city === city) && (!niche || m.niche === niche) && (!comp || m.competencies.includes(comp)));
       return jsonResponse({
         ...page,
-        total: 32,
+        data: filtered,
+        total: filtered.length,
         filter_options: {
           city: ['Москва', 'Санкт-Петербург', 'Казань'],
-          niche: ['Продукт', 'Дизайн', 'Разработка'],
-          competency: ['Стратегия', 'Исследования', 'Рост'],
+          niche: ['Продукт', 'Дизайн', 'Маркетинг', 'Разработка'],
+          competency: ['Продуктовая стратегия', 'Исследования', 'UX-дизайн', 'Рост', 'AI-продукты'],
         },
       });
+    }
+    if (/\/members\/\d+$/.test(p)) {
+      const uid = Number(p.split('/').pop());
+      const prof = participantMembers.find((m) => m.user_id === uid) || participantMembers[0];
+      return jsonResponse({ profile: prof, networking: { decision: uid === 2 ? 'like' : null, match_id: uid === 2 ? 1 : null, eligible: true, telegram_url: uid === 2 ? 'https://t.me/daria_pm' : null }, comments: [] });
     }
     if (p.endsWith('/reactions')) {
       const { emoji, active } = await readBody(init);
