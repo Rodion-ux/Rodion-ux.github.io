@@ -92,7 +92,9 @@
       if (returning) sessionStorage.setItem('edplace-explicit-logout', 'true');
       else sessionStorage.removeItem('edplace-explicit-logout');
     } catch {}
-    window.history.replaceState(null, '', routes[entryKey]);
+    // The WebApp SDK reads the launch fragment after the demo selects its route.
+    const launch = new URLSearchParams(loc.hash.slice(1)).has('tgWebAppData') ? loc.hash : '';
+    window.history.replaceState(null, '', routes[entryKey] + launch);
   }
 
   const guest = { invitation_validated: true, draft: { id: 'guest', revision: 1, step: 5, fields: {} }, community: null, documents: [], processing_allowed: false };
