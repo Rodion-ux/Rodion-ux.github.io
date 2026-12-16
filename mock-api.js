@@ -29,6 +29,7 @@
     'author-offers': adminBase + '/offers',
     'author-feed': adminBase + '/feed',
     'author-events': adminBase + '/events',
+    'author-event-edit': adminBase + '/events/42/edit',
     'author-rsvps': adminBase + '/events/42/rsvps',
     'author-materials': adminBase + '/materials',
     'author-access': adminBase + '/access',
