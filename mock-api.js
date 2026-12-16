@@ -174,7 +174,7 @@
       const masked = email.includes('@') ? email[0] + '***@' + email.split('@')[1] : 'a***@example.test';
       return jsonResponse({
         transaction_id: 'synthetic',
-        masked_email: masked,
+        masked_email: masked + ' (демо-код: 123456)',
         status: 'sent',
         expires_at: new Date(Date.now() + 300000).toISOString(),
         resend_after: new Date(Date.now() + 60000).toISOString(),
