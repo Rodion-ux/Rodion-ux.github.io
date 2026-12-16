@@ -1,0 +1,19 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>КлабХаб · проверка фронтенда</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e8f0ef;color:#143234;font:16px/1.5 system-ui;display:flex;justify-content:center;align-items:center;min-height:100dvh;gap:6vw}
+aside{max-width:320px;padding:24px}h1{font-size:30px;letter-spacing:-.03em}a{display:block;color:#076862;padding:8px 0;text-underline-offset:4px}small{display:block;margin:20px 0}iframe{display:block;border:0;width:min(390px,100vw);height:min(844px,100dvh);background:white;box-shadow:0 12px 64px #0e3c3a21}
+@media(max-width:750px){body{flex-direction:column-reverse}iframe{height:100dvh;width:100vw}aside{max-width:95vw}}
+@media(prefers-color-scheme:dark){body{background:#091519;color:#dfedea}a{color:#70e1d0}iframe{background:#101b20}}
+</style>
+<aside><h1>КлабХаб</h1><p>Локальный просмотр на тестовых данных. Письма не отправляются.</p>
+<p>Почта <b>alex@example.test</b><br>Код <b>123456</b></p>
+<a target="phone" href="/demo/start">Начать вступление заново</a>
+<a target="phone" href="/demo/return">Повторный вход</a>
+<a target="phone" href="/demo/goal">Выбор цели и профиль</a>
+<a target="phone" href="/demo/verified">Подтверждённая почта</a>
+<a target="phone" href="/demo/home">Главная без выбранной цели</a>
+<a target="phone" href="/demo/feed">Лента</a>
+<a target="phone" href="/demo/people">Знакомства</a>
+<a href="/shots/index.html" target="_blank">Сравнение до и после</a>
+<small>Ссылки сбрасывают тестовую сессию. Для проверки веб-версии откройте нужную ссылку в новой вкладке.</small></aside>
+<iframe title="Предпросмотр телефона" name="phone" src="/demo/start"></iframe></html>

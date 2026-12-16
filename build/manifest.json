@@ -1,0 +1,205 @@
+{
+  "resources/js/app.tsx": {
+    "file": "assets/app-BDUs8Ejd.js",
+    "name": "app",
+    "src": "resources/js/app.tsx",
+    "isEntry": true,
+    "css": [
+      "assets/app-B4iS76hU.css"
+    ],
+    "assets": [
+      "assets/clubhub-flame-C_XH4Ts1.svg",
+      "assets/event-Bfbmq9wm.webp",
+      "assets/pdf.worker-CrPmyWIB.js",
+      "assets/people-By49UEkm.webp",
+      "assets/help-qihXR4rK.webp",
+      "assets/material-Dfi31VD9.webp",
+      "assets/empty-matches-CJxCJsj5.webp",
+      "assets/experience-C3QNliNM.webp",
+      "assets/offer-De6P09_6.webp",
+      "assets/empty-catalog-Su6KYZwT.webp",
+      "assets/personal-empty-matches-DbBaeHjV.webp",
+      "assets/empty-ai-match-CfJMOuzj.webp",
+      "assets/dashboard-none-iPBBBXeG.webp",
+      "assets/check-ClVVF0Mn.webp",
+      "assets/payment-failed-2IkCZ_Us.webp",
+      "assets/empty-mentions-BoPDXrh_.webp",
+      "assets/empty-knowledge-5yeuuBQU.webp",
+      "assets/clubhub-logo-Bg9iuaCz.svg",
+      "assets/a02-navigation-BGxtjdTs.svg",
+      "assets/golos-ui-400-normal-CRHVgSaW.woff2",
+      "assets/golos-ui-500-normal-ClFF5EQ6.woff2",
+      "assets/golos-ui-700-normal-C02RMCvB.woff2",
+      "assets/hero-BoYHUmxi.webp",
+      "assets/dashboard-people-BryXW0pt.webp",
+      "assets/dashboard-help-BZuo6xQY.webp",
+      "assets/dashboard-experience-Da9q7B6H.webp",
+      "assets/dashboard-material-B04mew8y.webp",
+      "assets/dashboard-event-jhTJI8M4.webp",
+      "assets/dashboard-offer-CqvfRhY2.webp",
+      "assets/a02-header-background-DTtmHc4w.png",
+      "assets/background-BSPAs_ug.webp",
+      "assets/feed-emoji-DWrnihBX.woff2",
+      "assets/reactions-CuW2EomH.ttf",
+      "assets/v01-hero-background-B-VnvUZg.webp",
+      "assets/v01-hero-help-BXBvcSNx.webp",
+      "assets/payment-failure-backdrop-CbfA0SWO.webp"
+    ]
+  },
+  "resources/js/assets/a02-header-background.png": {
+    "file": "assets/a02-header-background-DTtmHc4w.png",
+    "src": "resources/js/assets/a02-header-background.png"
+  },
+  "resources/js/assets/a02-navigation.svg": {
+    "file": "assets/a02-navigation-BGxtjdTs.svg",
+    "src": "resources/js/assets/a02-navigation.svg"
+  },
+  "resources/js/assets/clubhub-flame.svg": {
+    "file": "assets/clubhub-flame-C_XH4Ts1.svg",
+    "src": "resources/js/assets/clubhub-flame.svg"
+  },
+  "resources/js/assets/clubhub-logo.svg": {
+    "file": "assets/clubhub-logo-Bg9iuaCz.svg",
+    "src": "resources/js/assets/clubhub-logo.svg"
+  },
+  "resources/js/assets/dashboard-event.webp": {
+    "file": "assets/dashboard-event-jhTJI8M4.webp",
+    "src": "resources/js/assets/dashboard-event.webp"
+  },
+  "resources/js/assets/dashboard-experience.webp": {
+    "file": "assets/dashboard-experience-Da9q7B6H.webp",
+    "src": "resources/js/assets/dashboard-experience.webp"
+  },
+  "resources/js/assets/dashboard-help.webp": {
+    "file": "assets/dashboard-help-BZuo6xQY.webp",
+    "src": "resources/js/assets/dashboard-help.webp"
+  },
+  "resources/js/assets/dashboard-material.webp": {
+    "file": "assets/dashboard-material-B04mew8y.webp",
+    "src": "resources/js/assets/dashboard-material.webp"
+  },
+  "resources/js/assets/dashboard-none.webp": {
+    "file": "assets/dashboard-none-iPBBBXeG.webp",
+    "src": "resources/js/assets/dashboard-none.webp"
+  },
+  "resources/js/assets/dashboard-offer.webp": {
+    "file": "assets/dashboard-offer-CqvfRhY2.webp",
+    "src": "resources/js/assets/dashboard-offer.webp"
+  },
+  "resources/js/assets/dashboard-people.webp": {
+    "file": "assets/dashboard-people-BryXW0pt.webp",
+    "src": "resources/js/assets/dashboard-people.webp"
+  },
+  "resources/js/assets/empty-ai-match.webp": {
+    "file": "assets/empty-ai-match-CfJMOuzj.webp",
+    "src": "resources/js/assets/empty-ai-match.webp"
+  },
+  "resources/js/assets/empty-catalog.webp": {
+    "file": "assets/empty-catalog-Su6KYZwT.webp",
+    "src": "resources/js/assets/empty-catalog.webp"
+  },
+  "resources/js/assets/empty-knowledge.webp": {
+    "file": "assets/empty-knowledge-5yeuuBQU.webp",
+    "src": "resources/js/assets/empty-knowledge.webp"
+  },
+  "resources/js/assets/empty-matches.webp": {
+    "file": "assets/empty-matches-CJxCJsj5.webp",
+    "src": "resources/js/assets/empty-matches.webp"
+  },
+  "resources/js/assets/empty-mentions.webp": {
+    "file": "assets/empty-mentions-BoPDXrh_.webp",
+    "src": "resources/js/assets/empty-mentions.webp"
+  },
+  "resources/js/assets/feed-emoji.woff2": {
+    "file": "assets/feed-emoji-DWrnihBX.woff2",
+    "src": "resources/js/assets/feed-emoji.woff2"
+  },
+  "resources/js/assets/fonts/golos-ui/golos-ui-400-normal.woff2": {
+    "file": "assets/golos-ui-400-normal-CRHVgSaW.woff2",
+    "src": "resources/js/assets/fonts/golos-ui/golos-ui-400-normal.woff2"
+  },
+  "resources/js/assets/fonts/golos-ui/golos-ui-500-normal.woff2": {
+    "file": "assets/golos-ui-500-normal-ClFF5EQ6.woff2",
+    "src": "resources/js/assets/fonts/golos-ui/golos-ui-500-normal.woff2"
+  },
+  "resources/js/assets/fonts/golos-ui/golos-ui-700-normal.woff2": {
+    "file": "assets/golos-ui-700-normal-C02RMCvB.woff2",
+    "src": "resources/js/assets/fonts/golos-ui/golos-ui-700-normal.woff2"
+  },
+  "resources/js/assets/fonts/reactions/reactions.ttf": {
+    "file": "assets/reactions-CuW2EomH.ttf",
+    "src": "resources/js/assets/fonts/reactions/reactions.ttf"
+  },
+  "resources/js/assets/personal-empty-matches.webp": {
+    "file": "assets/personal-empty-matches-DbBaeHjV.webp",
+    "src": "resources/js/assets/personal-empty-matches.webp"
+  },
+  "resources/js/assets/storefront/help.webp": {
+    "file": "assets/help-qihXR4rK.webp",
+    "src": "resources/js/assets/storefront/help.webp"
+  },
+  "resources/js/assets/storefront/hero.webp": {
+    "file": "assets/hero-BoYHUmxi.webp",
+    "src": "resources/js/assets/storefront/hero.webp"
+  },
+  "resources/js/assets/storefront/materials.webp": {
+    "file": "assets/material-Dfi31VD9.webp",
+    "src": "resources/js/assets/storefront/materials.webp"
+  },
+  "resources/js/assets/storefront/payment-failed.webp": {
+    "file": "assets/payment-failed-2IkCZ_Us.webp",
+    "src": "resources/js/assets/storefront/payment-failed.webp"
+  },
+  "resources/js/assets/storefront/payment-failure-backdrop.webp": {
+    "file": "assets/payment-failure-backdrop-CbfA0SWO.webp",
+    "src": "resources/js/assets/storefront/payment-failure-backdrop.webp"
+  },
+  "resources/js/assets/storefront/people.webp": {
+    "file": "assets/people-By49UEkm.webp",
+    "src": "resources/js/assets/storefront/people.webp"
+  },
+  "resources/js/pages/participant/application-art/background.webp": {
+    "file": "assets/background-BSPAs_ug.webp",
+    "src": "resources/js/pages/participant/application-art/background.webp"
+  },
+  "resources/js/pages/participant/application-art/check.webp": {
+    "file": "assets/check-ClVVF0Mn.webp",
+    "src": "resources/js/pages/participant/application-art/check.webp"
+  },
+  "resources/js/pages/participant/goal-art/event.webp": {
+    "file": "assets/event-Bfbmq9wm.webp",
+    "src": "resources/js/pages/participant/goal-art/event.webp"
+  },
+  "resources/js/pages/participant/goal-art/experience.webp": {
+    "file": "assets/experience-C3QNliNM.webp",
+    "src": "resources/js/pages/participant/goal-art/experience.webp"
+  },
+  "resources/js/pages/participant/goal-art/help.webp": {
+    "file": "assets/help-qihXR4rK.webp",
+    "src": "resources/js/assets/storefront/help.webp"
+  },
+  "resources/js/pages/participant/goal-art/material.webp": {
+    "file": "assets/material-Dfi31VD9.webp",
+    "src": "resources/js/assets/storefront/materials.webp"
+  },
+  "resources/js/pages/participant/goal-art/networking.webp": {
+    "file": "assets/people-By49UEkm.webp",
+    "src": "resources/js/assets/storefront/people.webp"
+  },
+  "resources/js/pages/participant/goal-art/offer.webp": {
+    "file": "assets/offer-De6P09_6.webp",
+    "src": "resources/js/pages/participant/goal-art/offer.webp"
+  },
+  "resources/js/pages/participant/goal-art/profile-required.webp": {
+    "file": "assets/dashboard-none-iPBBBXeG.webp",
+    "src": "resources/js/assets/dashboard-none.webp"
+  },
+  "resources/js/pages/participant/goal-art/v01-hero-background.webp": {
+    "file": "assets/v01-hero-background-B-VnvUZg.webp",
+    "src": "resources/js/pages/participant/goal-art/v01-hero-background.webp"
+  },
+  "resources/js/pages/participant/goal-art/v01-hero-help.webp": {
+    "file": "assets/v01-hero-help-BXBvcSNx.webp",
+    "src": "resources/js/pages/participant/goal-art/v01-hero-help.webp"
+  }
+}
