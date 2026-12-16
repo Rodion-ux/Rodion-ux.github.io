@@ -54,7 +54,7 @@
 
   // Resolve entry route before React mounts
   const loc = new URL(window.location.href);
-  const path = loc.pathname.replace(/\/+$/, '') || '/';
+  const path = loc.pathname.replace(/\/index\.html$/, '').replace(/\/+$/, '') || '/';
   const sp = loc.searchParams;
   const tgStart = sp.get('tgWebAppStartParam') || '';
   const toParam = sp.get('to') || tgStart;
@@ -177,7 +177,7 @@
     const q = parsed.searchParams;
     const method = (init.method || (typeof input !== 'string' && !(input instanceof URL) ? input.method : 'GET') || 'GET').toUpperCase();
     const st = loadState();
-    const session = { user, csrf_token: 'synthetic', destination: home, communities: [], participant_communities: [club], preferredClub: { id: 1, slug: 'product' } };
+    const session = { user, csrf_token: 'synthetic', destination: home, communities: [club, club2], participant_communities: [club], preferredClub: { id: 1, slug: 'product' } };
 
     if (p === '/api/auth/logout') {
       st.logged = false;
