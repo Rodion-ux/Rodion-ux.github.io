@@ -98,6 +98,9 @@
   const guest = { invitation_validated: true, draft: { id: 'guest', revision: 1, step: 5, fields: {} }, community: null, documents: [], processing_allowed: false };
   const types = ['Запрос', 'Кейсы', 'Анонсы'].map((name, i) => ({ name, id: i + 1, active: true, position: i, is_request: !i }));
   const tags = ['Продукт', 'Стратегия', 'Команда'].map((name, i) => ({ name, id: i + 1, active: true, position: i }));
+  const comments = [
+    { id: 101, author: { id: 3, name: 'Иван Петров' }, body: 'Мы запускали через короткий опрос в боте на 30 человек — отлично сработало!', hidden: false, created_at: new Date(Date.now() - 600000).toISOString() },
+  ];
   const defaultPosts = [
     'Как вы проверяете спрос на новую функцию до начала разработки? Поделитесь опытом.',
     'Собрали обратную связь от первых пользователей. Делюсь результатами интервью.',
@@ -110,7 +113,7 @@
     attachments: [],
     body,
     created_at: new Date(Date.now() - 1200000).toISOString(),
-    comment_count: 3,
+    comment_count: comments.length,
     reactions: [{ emoji: '👍', count: 3, mine: false }, { emoji: '❤️', count: 1, mine: false }],
   }));
   const eventObj = {
@@ -181,6 +184,10 @@
     const q = parsed.searchParams;
     const method = (init.method || (typeof input !== 'string' && !(input instanceof URL) ? input.method : 'GET') || 'GET').toUpperCase();
     const st = loadState();
+    const search = (q.get('q') || '').toLocaleLowerCase('ru').trim();
+    const status = q.get('status');
+    const matches = (...fields) => fields.join(' ').toLocaleLowerCase('ru').includes(search);
+    const resultPage = (data) => ({ ...page, data, total: data.length });
     const session = { user, csrf_token: 'synthetic', destination: home, communities: [club, club2], participant_communities: [club], preferredClub: { id: 1, slug: 'product' } };
 
     if (p === '/api/auth/logout') {
@@ -208,6 +215,9 @@
         { kind: 'subscription', gross_minor: 490000, author_minor: 441000, commission_minor: 49000 },
         { kind: 'offer', gross_minor: 1500000, author_minor: 1350000, commission_minor: 150000 },
       ],
+    });
+    if (p === '/api/author/payment-profile/documents' && method === 'GET') return jsonResponse({
+      recipient_revision: 2, current_document_id: null, status: 'not_submitted', versions: [],
     });
     if (p === '/api/author/payment-profile') return jsonResponse({
       directory_configured: true, can_request_payout: true, account_ownership_verified: true,
@@ -259,10 +269,24 @@
       if (sub === '/welcome/preview') return jsonResponse({ screens: [], video: null, community: club, branding: aSettings.branding, checklist: [], dashboard: { community: club, branding: aSettings.branding, access_mode: 'free', member_total: 32, event_total: 4, home_blocks: { events: true, discussions: true, offer: true }, checklist: [], next_action: null, welcome_completed: true }, today: { event: eventObj, person: null, post: defaultPosts[0] } });
       if (sub === '/storefront') return jsonResponse({ version: 4, published: true, review_token: 'demo', slug: 'product', access_mode: 'free', draft: { name: club.name, welcome_text: aSettings.branding.welcome_text, positioning: community.positioning, hero_slides: [{ title: 'Живые разборы каждую неделю', body: 'Приносите реальные задачи.' }], hero_cards: [{ title: 'Познакомиться с коллегами', body: 'Подбор по целям' }], show_logo: true, show_portrait: true, show_participants: true, show_materials: true, author_name: 'Родион Проводин', biography: aSettings.author_card.biography, facts: { countries: 8, project_reviews_per_year: 48, matches_per_day: 12 }, visibility: { about: true, author: true, facts: true } }, preview_assets: { logo_url: null, portrait_url: null, metrics: { participants: 32, materials: 14 } } });
       if (sub === '/offer-notifications') return jsonResponse({ unread_count: cid === 1 ? 2 : 0 });
-      if (sub === '/events') return jsonResponse({ ...page, data: cid === 1 ? [{ ...eventObj, local_starts_at: '2027-01-18T18:00', location: null, audience: null, preparation: null, going_day_reminder: true, going_hour_reminder: true, maybe_day_reminder: false }] : [], total: cid === 1 ? 1 : 0, rituals: [], ritual_last_page: 1, day_totals: {} });
+      if (sub === '/events') {
+        const data = cid === 1 && (!q.get('format') || q.get('format') === eventObj.format) && matches(eventObj.title) ? [{ ...eventObj, local_starts_at: '2027-01-18T18:00', location: null, audience: null, preparation: null, going_day_reminder: true, going_hour_reminder: true, maybe_day_reminder: false }] : [];
+        return jsonResponse({ ...resultPage(data), rituals: [], ritual_last_page: 1, day_totals: {} });
+      }
       if (sub === '/events/42') return jsonResponse({ event: { ...eventObj, local_starts_at: '2027-01-18T18:00', location: null, audience: null, preparation: null, going_day_reminder: true, going_hour_reminder: true, maybe_day_reminder: false } });
-      if (sub === '/events/42/rsvps') return jsonResponse({ ...page, data: [{ id: 1, user_id: 2, name: 'Дарья Смирнова', email: 'daria@example.test', status: 'going', attended_at: null, attendance_marked_at: null, attendance_marked_by: null, created_at: '2026-12-14T10:00:00Z', updated_at: '2026-12-14T10:00:00Z' }], total: 1, event: eventObj, deleted_at: null, event_total: 1, going_count: 6, maybe_count: 2, attended_count: 0, next_ritual: null });
-      if (sub === '/members' || sub === '/crm/members') return jsonResponse({ data: [{ user_id: 2, name: 'Дарья Смирнова', email: 'daria@example.test', status: 'active', membership_status: 'active', author_participation: false, removed: false, manual_granted: false, manual_revoked: false, access: true, subscription_status: 'active', activity7: 9, activity30: 28, last_action: 'feed_post_created', last_action_at: '2026-12-16T10:15:00Z', welcome_completed: true, checklist: [] }, { user_id: 3, name: 'Иван Петров', email: 'ivan@example.test', status: 'active', membership_status: 'active', author_participation: false, removed: false, manual_granted: true, manual_revoked: false, access: true, subscription_status: null, activity7: 5, activity30: 14, last_action: 'event_rsvp_changed', last_action_at: '2026-12-15T18:40:00Z', welcome_completed: true, checklist: [] }], meta: { current_page: 1, last_page: 1, total: 2 }, calculated_at: '2026-12-16T11:30:00Z' });
+      if (sub === '/events/42/rsvps') {
+        const rows = [{ id: 1, user_id: 2, name: 'Дарья Смирнова', email: 'daria@example.test', status: 'going', attended_at: null, attendance_marked_at: null, attendance_marked_by: null, created_at: '2026-12-14T10:00:00Z', updated_at: '2026-12-14T10:00:00Z' }];
+        const data = rows.filter(row => (!status || row.status === status) && matches(row.name, row.email));
+        return jsonResponse({ ...resultPage(data), event: eventObj, deleted_at: null, event_total: rows.length, going_count: 1, maybe_count: 0, attended_count: 0, next_ritual: null });
+      }
+      if (sub === '/members' || sub === '/crm/members') {
+        const rows = [{ user_id: 2, name: 'Дарья Смирнова', email: 'daria@example.test', status: 'active', membership_status: 'active', author_participation: false, removed: false, manual_granted: false, manual_revoked: false, access: true, subscription_status: 'active', activity7: 9, activity30: 28, last_action: 'feed_post_created', last_action_at: '2026-12-16T10:15:00Z', welcome_completed: true, checklist: [] }, { user_id: 3, name: 'Иван Петров', email: 'ivan@example.test', status: 'active', membership_status: 'active', author_participation: false, removed: false, manual_granted: true, manual_revoked: false, access: true, subscription_status: null, activity7: 5, activity30: 14, last_action: 'event_rsvp_changed', last_action_at: '2026-12-15T18:40:00Z', welcome_completed: true, checklist: [] }];
+        const data = rows.filter(row => (!status || row.status === status) && matches(row.name, row.email)
+          && (!q.get('access') || row.access === (q.get('access') === 'granted')));
+        const sort = q.get('sort') || 'name';
+        data.sort((a, b) => String(a[sort]).localeCompare(String(b[sort]), 'ru', { numeric: true }) * (q.get('direction') === 'desc' ? -1 : 1));
+        return jsonResponse({ data, meta: { current_page: 1, last_page: 1, total: data.length }, calculated_at: '2026-12-16T11:30:00Z' });
+      }
       const memberDetailMatch = sub.match(/^\/(?:crm\/)?members\/(\d+)$/);
       if (memberDetailMatch) {
         const uid = Number(memberDetailMatch[1]);
@@ -307,14 +331,56 @@
         const body = await readBody(init);
         return jsonResponse({ event_id: 42, attendance: { id: 1, user_id: 2, name: 'Дарья Смирнова', email: 'daria@example.test', status: 'going', attended_at: body.attended ? new Date().toISOString() : null, attendance_marked_at: new Date().toISOString(), attendance_marked_by: user.id, created_at: '2026-12-14T10:00:00Z', updated_at: new Date().toISOString() } });
       }
-      if (sub === '/applications') return jsonResponse({ applications: [{ id: 501, user_id: 9, decision: 'pending', profile: { display_name: 'Максим Орлов', city: 'Москва', request: 'Разобрать стратегию' }, answers: [] }], has_more: false });
-      if (sub === '/cohorts') return jsonResponse({ ...page, data: [{ id: 1, community_id: cid, name: 'Поток «Запуск 2026»', description: 'Участники первого запуска клуба', member_count: 18 }, { id: 2, community_id: cid, name: 'Менторы и эксперты', description: 'Приглашённые практики для разборов', member_count: 6 }], total: 2 });
-      if (sub === '/offers') return jsonResponse({ ...page, data: [{ id: 1, community_id: cid, title: 'Индивидуальный продуктовый разбор', summary: '60 минут разбора вашего продукта 1-на-1.', status: 'published', published: true, price_minor: 1500000, currency: 'RUB', unread_count: 2, leads_count: 7, created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-15T14:20:00Z' }], total: 1 });
+      if (sub === '/applications/501' && method === 'PUT') {
+        st.review = (await readBody(init)).decision;
+        saveState(st);
+        return jsonResponse({ ok: true });
+      }
+      if (sub === '/applications') return jsonResponse({ applications: [{ id: 501, user_id: 9, decision: st.review || 'pending', profile: { display_name: 'Максим Орлов', city: 'Москва', request: 'Разобрать стратегию' }, answers: [] }], has_more: false });
+      if (sub === '/cohorts') {
+        const rows = [{ id: 1, community_id: cid, name: 'Поток «Запуск 2026»', description: 'Участники первого запуска клуба', member_count: 18 }, { id: 2, community_id: cid, name: 'Менторы и эксперты', description: 'Приглашённые практики для разборов', member_count: 6 }];
+        return jsonResponse(resultPage(rows.filter(row => matches(row.name, row.description) &&
+          (!q.get('category') || q.get('category') === 'all' || q.get('category') === (row.member_count ? 'populated' : 'empty')))));
+      }
+      if (sub === '/offers' || sub.startsWith('/offers/1')) {
+        const leads = ['Дарья Смирнова', 'Иван Петров'].map((display_name, i) => ({
+          id: i + 1, user_id: i + 2, display_name, contacts: { email: ['daria@example.test', 'ivan@example.test'][i], telegram: null },
+          created_at: '2026-12-15T10:00:00Z', seen_at: st.seenLeads?.[i+1] || null, profile: null,
+        }));
+        const unread_count = leads.filter(item => !item.seen_at).length;
+        const offer = { id: 1, community_id: cid, title: 'Индивидуальный продуктовый разбор', description: '60 минут разбора вашего продукта 1-на-1.', terms: 'По предварительной записи', status: 'published', published: true, price_minor: 1500000, currency: 'RUB', unread_count, leads_count: leads.length, created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-15T14:20:00Z' };
+        if (sub === '/offers') return jsonResponse(resultPage([offer].filter(row => matches(row.title) && (!status || status === 'current' || status === row.status))));
+        if (sub === '/offers/1') return jsonResponse({ offer });
+        if (sub === '/offers/1/leads') {
+          const data = leads.filter(row => matches(row.display_name, row.contacts.email) && (!status || status === (row.seen_at ? 'read' : 'unread')));
+          return jsonResponse({ ...resultPage(data), lead_total: leads.length, unread_count });
+        }
+        const id = Number(sub.split('/')[4]);
+        if (sub.endsWith('/seen') && method === 'POST') {
+          const seenLeads = { ...st.seenLeads };
+          for (const row of leads) if (!id || id === row.id) seenLeads[row.id] = new Date().toISOString();
+          saveState({ ...st, seenLeads });
+          return jsonResponse({ marked: id ? 1 : unread_count });
+        }
+        return jsonResponse({ lead: leads.find(item => item.id === id) || null });
+      }
       if (sub === '/offers/tariffs' || sub === '/tariffs' || sub === '/billing-tariffs') return jsonResponse({ tariffs: [{ id: 1, seller_user_id: user.id, kind: 'subscription', subject_id: null, title: 'Клуб на месяц', amount_minor: 490000, period_months: 1, active: true }] });
       if (sub === '/feed/settings') return jsonResponse({ types, tags, moderators: [], allow_participant_posts: true, moderation_mode: 'post' });
-      if (sub === '/feed/moderation' || sub === '/feed') return jsonResponse({ ...page, types, tags, data: defaultPosts, total: defaultPosts.length, can_configure: true, moderation_counts: { hidden_posts: 0, hidden_comments: 0 } });
-      if (sub.match(/^\/feed\/\d+\/comments$/)) return jsonResponse({ ...page, data: [{ id: 101, author: { id: 3, name: 'Иван Петров' }, body: 'Мы запускали через короткий опрос в боте на 30 человек — отлично сработало!', hidden: false, created_at: new Date(Date.now() - 600000).toISOString() }], total: 1 });
-      if (sub === '/profile-reports' || sub === '/feed/reports') return jsonResponse({ ...page, data: [], total: 0 });
+      const visibilityChange = sub.match(/^\/feed\/posts\/(\d+)\/visibility$/);
+      if (visibilityChange && method === 'PUT') {
+        st.hiddenPosts = { ...st.hiddenPosts, [visibilityChange[1]]: (await readBody(init)).hidden };
+        saveState(st);
+        return jsonResponse({ ok: true });
+      }
+      if (sub === '/feed/moderation' || sub === '/feed') {
+        const posts = defaultPosts.map(row => ({ ...row, hidden: Boolean(st.hiddenPosts?.[row.id]) }));
+        const data = posts.filter(row => matches(row.body, row.author.name) && (!q.get('visibility') || row.hidden === (q.get('visibility') === 'hidden')));
+        return jsonResponse({ ...resultPage(data), types, tags, can_configure: true, moderation_counts: {
+          hidden_posts: posts.filter(row => row.hidden).length, hidden_comments: 0,
+        } });
+      }
+      if (sub.match(/^\/feed\/\d+\/comments$/)) return jsonResponse(resultPage(comments));
+      if (sub === '/profile-reports' || sub === '/feed/reports') return jsonResponse({ ...page, report_count: 0, pending_count: 0 });
       if (sub === '/materials') return jsonResponse({ ...page, data: [{ id: 1, community_id: cid, title: 'Чек-лист запуска Telegram Mini App', description: 'Пошаговая проверка от витрины до первого возврата.', category: 'Запуск', competency_tags: ['Продукт'], featured_month: null, type: 'guide', format: 'article', body: 'Чек-лист', url: null, file_name: null, file_size: null, download_allowed: true, access: 'community', cohort_id: null, status: 'published', created_at: '2026-12-10T11:00:00Z', updated_at: '2026-12-14T11:00:00Z' }], total: 1, categories: [], can_manage: true, can_configure: true, competency_suggestions: ['Продуктовая стратегия', 'Исследования'] });
       if (sub === '/legal-documents') return jsonResponse({ versions: aSettings.legal_versions, platform_documents: [] });
       return jsonResponse({ ...page, ok: true });
@@ -415,6 +481,7 @@
     };
     const [label, href] = actions[st.goal] || [];
     const postList = Array.isArray(st.posts) && st.posts.length ? st.posts : defaultPosts;
+    if (/\/feed\/\d+\/comments$/.test(p) && method === 'GET') return jsonResponse(resultPage(comments));
 
     if (p.endsWith('/dashboard')) {
       return jsonResponse({
@@ -455,10 +522,25 @@
       const targetId = Number(p.split('/').pop());
       const body = await readBody(init);
       const decision = body.decision === 'like' ? 'like' : 'skip';
+      saveState({ ...st, choices: { ...st.choices, [targetId]: decision } });
       return jsonResponse({ decision, match_id: decision === 'like' && targetId === 2 ? 1 : null });
     }
     if (p.endsWith('/networking/candidates') || p.endsWith('/networking/swipe')) return jsonResponse({ candidate: participantMembers[0], candidates: participantMembers, remaining: participantMembers.length, matched: false });
-    if (p.endsWith('/networking/matches')) return jsonResponse({ ...page, data: [{ id: 1, created_at: '2026-12-15T12:00:00Z', profile: participantMembers[0], telegram: 'daria_pm' }], total: 1, incomingRequests: [{ id: 10, participant: participantMembers[1] }], incomingRequestCount: 1 });
+    const incoming = participantMembers.slice(1, 3).map((participant,i) => ({ participant, id: 10 + i }));
+    const requests = incoming.filter(row => !st.responses?.[row.id]);
+    const response = p.match(/\/networking\/requests\/(\d+)\/respond$/);
+    if (response && method === 'POST') {
+      const body = await readBody(init);
+      saveState({ ...st, responses: { ...st.responses, [response[1]]: body.decision } });
+      return jsonResponse({ ok: true });
+    }
+    if (p.endsWith('/networking/matches')) {
+      const data = [{ id: 1, created_at: '2026-12-15T12:00:00Z', profile: participantMembers[0], telegram: 'daria_pm' },
+        ...incoming.filter(row => st.responses?.[row.id] === 'accept').map(row => ({
+          id: row.id, profile: row.participant, created_at: new Date().toISOString(), telegram: null,
+        }))];
+      return jsonResponse({ ...resultPage(data), incomingRequests: requests, incomingRequestCount: requests.length });
+    }
     if (/\/networking\/matches\/\d+$/.test(p)) return jsonResponse({ match: { id: 1, profile: participantMembers[0] }, starter: 'Привет! Увидел в клубе твой опыт в B2B SaaS — буду рад обменяться инсайтами по активации.', telegram_url: 'https://t.me/daria_pm' });
     if (p.endsWith('/rituals')) return jsonResponse({ rituals: [], can_moderate: false, can_propose: false });
     if (p.endsWith('/event-proposals')) return jsonResponse({ proposals: [], can_moderate: false });
@@ -507,7 +589,13 @@
       const filtered = participantMembers.filter((m) => (!qText || (m.display_name + m.help + m.request + m.profession).toLowerCase().includes(qText)) && (!city || m.city === city) && (!niche || m.niche === niche) && (!comp || m.competencies.includes(comp)));
       return jsonResponse({
         ...page,
-        data: filtered,
+        data: filtered.map(m => {
+          const pending = requests.find(r => r.participant.user_id === m.user_id);
+          const accepted = incoming.find(r => r.participant.user_id === m.user_id && st.responses?.[r.id] === 'accept');
+          return { ...m, directRequestStatus: pending ? 'incoming_pending' : accepted ? 'matched' : 'available',
+            directRequestId: pending?.id ?? null, directMatchId: accepted?.id ?? null,
+            networking: { eligible: true, decision: st.choices?.[m.user_id] || null, match_id: accepted?.id ?? null } };
+        }),
         total: filtered.length,
         filter_options: {
           city: ['Москва', 'Санкт-Петербург', 'Казань'],
@@ -516,10 +604,22 @@
         },
       });
     }
-    if (/\/members\/\d+$/.test(p)) {
-      const uid = Number(p.split('/').pop());
-      const prof = participantMembers.find((m) => m.user_id === uid) || participantMembers[0];
-      return jsonResponse({ profile: prof, networking: { decision: uid === 2 ? 'like' : null, match_id: uid === 2 ? 1 : null, eligible: true, telegram_url: uid === 2 ? 'https://t.me/daria_pm' : null }, comments: [] });
+    if (p.endsWith('/networking/requests') && method === 'POST') {
+      const body = await readBody(init);
+      saveState({ ...st, choices: { ...st.choices, [body.participant_id]: 'like' } });
+      return jsonResponse({ ok: true });
+    }
+    const opened = p.match(/\/recommendations\/(\d+)\/open$/);
+    if (opened || /\/members\/\d+$/.test(p)) {
+      const uid = Number(opened?.[1] || p.split('/').pop());
+      const profile = participantMembers.find(m => m.user_id === uid);
+      const pending = requests.find(row => row.participant.user_id === uid);
+      const accepted = incoming.find(row => row.participant.user_id === uid && st.responses?.[row.id] === 'accept');
+      const match = uid === 2 ? 1 : accepted?.id ?? null;
+      const decision = st.choices?.[uid] ?? null;
+      return jsonResponse({ profile, networking: { decision, match_id: match, eligible: true, telegram_url: uid === 2 ? 'https://t.me/daria_pm' : null },
+        directRequestStatus: match ? 'matched' : pending ? 'incoming_pending' : decision === 'like' ? 'outgoing_pending' : 'available',
+        directRequestId: pending?.id || null, directMatchId: match, comments: [] });
     }
     if (p.endsWith('/reactions')) {
       const { emoji, active } = await readBody(init);
@@ -545,11 +645,8 @@
     }
     if (p.endsWith('/feed')) {
       return jsonResponse({
-        ...page,
-        types,
-        tags,
-        data: postList.filter((x) => !q.get('type_id') || x.type.id == q.get('type_id')),
-        total: postList.length,
+        types, tags,
+        ...resultPage(postList.filter((x) => !q.get('type_id') || x.type.id == q.get('type_id'))),
       });
     }
     if (/feed\/\d+$/.test(p)) {
