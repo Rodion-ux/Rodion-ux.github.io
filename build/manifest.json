@@ -1,11 +1,11 @@
 {
   "resources/js/app.tsx": {
-    "file": "assets/app-DzCTm40J.js",
+    "file": "assets/app-BpYH93D9.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
     "css": [
-      "assets/app-C3gTKZJx.css"
+      "assets/app-DABPX-bR.css"
     ],
     "assets": [
       "assets/clubhub-flame-C_XH4Ts1.svg",
@@ -32,12 +32,6 @@
       "assets/golos-ui-500-normal-ClFF5EQ6.woff2",
       "assets/golos-ui-700-normal-C02RMCvB.woff2",
       "assets/hero-BoYHUmxi.webp",
-      "assets/dashboard-people-BryXW0pt.webp",
-      "assets/dashboard-help-BZuo6xQY.webp",
-      "assets/dashboard-experience-Da9q7B6H.webp",
-      "assets/dashboard-material-B04mew8y.webp",
-      "assets/dashboard-event-jhTJI8M4.webp",
-      "assets/dashboard-offer-CqvfRhY2.webp",
       "assets/feed-emoji-DWrnihBX.woff2",
       "assets/reactions-CuW2EomH.ttf"
     ]
@@ -58,33 +52,9 @@
     "file": "assets/clubhub-logo-Bg9iuaCz.svg",
     "src": "resources/js/assets/clubhub-logo.svg"
   },
-  "resources/js/assets/dashboard-event.webp": {
-    "file": "assets/dashboard-event-jhTJI8M4.webp",
-    "src": "resources/js/assets/dashboard-event.webp"
-  },
-  "resources/js/assets/dashboard-experience.webp": {
-    "file": "assets/dashboard-experience-Da9q7B6H.webp",
-    "src": "resources/js/assets/dashboard-experience.webp"
-  },
-  "resources/js/assets/dashboard-help.webp": {
-    "file": "assets/dashboard-help-BZuo6xQY.webp",
-    "src": "resources/js/assets/dashboard-help.webp"
-  },
-  "resources/js/assets/dashboard-material.webp": {
-    "file": "assets/dashboard-material-B04mew8y.webp",
-    "src": "resources/js/assets/dashboard-material.webp"
-  },
   "resources/js/assets/dashboard-none.webp": {
     "file": "assets/dashboard-none-iPBBBXeG.webp",
     "src": "resources/js/assets/dashboard-none.webp"
-  },
-  "resources/js/assets/dashboard-offer.webp": {
-    "file": "assets/dashboard-offer-CqvfRhY2.webp",
-    "src": "resources/js/assets/dashboard-offer.webp"
-  },
-  "resources/js/assets/dashboard-people.webp": {
-    "file": "assets/dashboard-people-BryXW0pt.webp",
-    "src": "resources/js/assets/dashboard-people.webp"
   },
   "resources/js/assets/empty-ai-match.webp": {
     "file": "assets/empty-ai-match-CfJMOuzj.webp",

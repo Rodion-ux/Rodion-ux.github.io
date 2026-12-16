@@ -398,20 +398,46 @@
       { id: 3, community_id: 1, title: 'Гайд: как поднять активацию в первую неделю', description: 'Разбор 7 механик онбординга: выбор цели, быстрый профиль и первый мэтч.', category: 'Рост', competency_tags: ['Рост', 'Retention'], featured_month: null, type: 'guide', format: 'article', body: '## Главный принцип\nНе просите заполнить 15 полей сразу — сначала дайте выбрать цель и покажите, зачем заполнять профиль.', url: null, file_name: null, file_size: null, download_allowed: true, access: 'community', cohort_id: null, status: 'published', saved: false, created_at: '2026-12-08T14:00:00Z', updated_at: '2026-12-11T10:00:00Z' },
       { id: 4, community_id: 1, title: 'Запись разбора: метрики и экономика подписок', description: 'Живой разбор 3 кейсов участников клуба с цифрами конверсии и churn.', category: 'Разборы', competency_tags: ['Юнит-экономика', 'Продуктовая стратегия'], featured_month: null, type: 'recording', format: 'link', body: null, url: 'https://example.test/watch/metrics-review', file_name: null, file_size: null, download_allowed: false, access: 'community', cohort_id: null, status: 'published', saved: false, created_at: '2026-12-05T18:00:00Z', updated_at: '2026-12-06T09:00:00Z' },
     ];
+    if (p === '/api/participant/notifications') return jsonResponse({ notifications: { enabled: true, delivery_status: 'ready', preference: 'enabled' }, communities: [{ id: 1, name: club.name, categories: [{ key: 'networking', enabled: true }, { key: 'events', enabled: true }] }] });
     if (p.endsWith('/profile') || p.endsWith('/profile/matching')) return jsonResponse({ profile: st.profile || ownProfile, competencies: ['Продуктовая стратегия', 'Исследования', 'UX-дизайн', 'Рост', 'Юнит-экономика'] });
     if (p.endsWith('/recommendations')) return jsonResponse({ status: 'ready', data: participantMembers.map((m, i) => ({ ...m, relevance_label: i < 2 ? 'high' : 'possible', viewed: false })) });
     if (p.endsWith('/networking/candidates') || p.endsWith('/networking/swipe')) return jsonResponse({ candidate: participantMembers[0], candidates: participantMembers, remaining: participantMembers.length, matched: false });
-    if (p.endsWith('/networking/matches')) return jsonResponse({ ...page, data: [{ id: 1, created_at: '2026-12-15T12:00:00Z', profile: participantMembers[0], telegram: 'https://t.me/daria_pm' }], total: 1, incomingRequests: [{ id: 10, participant: participantMembers[1] }], incomingRequestCount: 1 });
+    if (p.endsWith('/networking/matches')) return jsonResponse({ ...page, data: [{ id: 1, created_at: '2026-12-15T12:00:00Z', profile: participantMembers[0], telegram: 'daria_pm' }], total: 1, incomingRequests: [{ id: 10, participant: participantMembers[1] }], incomingRequestCount: 1 });
     if (/\/networking\/matches\/\d+$/.test(p)) return jsonResponse({ match: { id: 1, profile: participantMembers[0] }, starter: 'Привет! Увидел в клубе твой опыт в B2B SaaS — буду рад обменяться инсайтами по активации.', telegram_url: 'https://t.me/daria_pm' });
     if (p.endsWith('/rituals')) return jsonResponse({ rituals: [], can_moderate: false, can_propose: false });
     if (p.endsWith('/event-proposals')) return jsonResponse({ proposals: [], can_moderate: false });
-    if (p.endsWith('/curriculum')) return jsonResponse({ data: [{ id: 1, title: 'Неделя 1 · Фундамент продукта', description: 'От интервью до проверки спроса', lessons: [{ id: 101, title: 'Чек-лист запуска Telegram Mini App', material_id: 1, completed: true }, { id: 102, title: 'Шаблон интервью с пользователями', material_id: 2, completed: false }] }, { id: 2, title: 'Неделя 2 · Активация и рост', description: 'Удержание и экономика клуба', lessons: [{ id: 201, title: 'Гайд: как поднять активацию', material_id: 3, completed: false }] }], progress: { total: 3, completed: 1 }, can_configure: false });
-    if (p.endsWith('/materials')) {
-      const qText = (q.get('q') || '').toLowerCase();
-      const cat = q.get('category') || '';
-      const filtered = libraryMaterials.filter((m) => (!qText || (m.title + m.description).toLowerCase().includes(qText)) && (!cat || m.category === cat));
+    if (/\/curriculum\/\d+\/completion$/.test(p)) return jsonResponse({ ok: true });
+    if (p.endsWith('/curriculum')) return jsonResponse({
+      data: [
+        { id: 1, title: 'Декабрь · Фундамент продукта', theme: 'От глубинных интервью и проверки спроса до понятного первого экрана Mini App.', starts_on: '2026-12-01', ends_on: '2026-12-31', position: 1, task: 'Пройдите чек-лист запуска и поделитесь в ленте 3 главными инсайтами из интервью.', status: 'published', completed: true, materials: [{ id: 1, title: libraryMaterials[0].title }, { id: 2, title: libraryMaterials[1].title }], events: [{ id: 42, title: eventObj.title }] },
+        { id: 2, title: 'Январь · Активация и рост', theme: 'Как удерживать участников в клубе, строить ритуалы и экономику подписок.', starts_on: '2027-01-01', ends_on: '2027-01-31', position: 2, task: 'Соберите 3 гипотезы активации на первую неделю и принесите на разбор.', status: 'published', completed: false, materials: [{ id: 3, title: libraryMaterials[2].title }, { id: 4, title: libraryMaterials[3].title }], events: [] },
+      ],
+      progress: { total: 2, completed: 1 },
+      can_configure: false,
+      featured_materials: [{ id: 1, title: libraryMaterials[0].title }],
+    });
+    if (p.endsWith('/materials/resume')) return jsonResponse({ resume: null });
+    if (p.endsWith('/materials/categories')) return jsonResponse({ data: ['Запуск', 'Исследования', 'Рост', 'Разборы'], current_page: 1, last_page: 1, total: 4 });
+    if (p.endsWith('/materials') || p.endsWith('/materials/search')) {
+      const body = method === 'POST' ? await readBody(init) : {};
+      const qText = String(body.q ?? q.get('q') ?? '').toLowerCase();
+      const cat = String(body.category ?? q.get('category') ?? '');
+      const kind = String(body.type ?? q.get('type') ?? '');
+      const filtered = libraryMaterials.filter((m) => {
+        if (kind === 'start_here') return m.id <= 2;
+        if (kind && m.type !== kind) return false;
+        if (cat && m.category !== cat) return false;
+        if (qText && !(m.title + ' ' + m.description).toLowerCase().includes(qText)) return false;
+        return true;
+      });
       return jsonResponse({ ...page, data: filtered, total: filtered.length, featured_materials: [libraryMaterials[0]], competency_suggestions: ['Продуктовая стратегия', 'Исследования', 'UX-дизайн', 'Рост'], can_manage: false, can_configure: false });
     }
+    if (/\/materials\/\d+\/open$/.test(p)) {
+      const mid = Number(p.split('/').slice(-2, -1)[0]);
+      const mat = libraryMaterials.find((m) => m.id === mid) || libraryMaterials[0];
+      return jsonResponse({ material: { ...mat, content_version: 'v1', reading_position: 0 } });
+    }
+    if (/\/materials\/\d+\/position$/.test(p)) return jsonResponse({ ok: true });
     if (/\/materials\/\d+$/.test(p)) {
       const mid = Number(p.split('/').pop());
       const mat = libraryMaterials.find((m) => m.id === mid) || libraryMaterials[0];
