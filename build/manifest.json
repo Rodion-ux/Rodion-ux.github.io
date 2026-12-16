@@ -1,11 +1,11 @@
 {
   "resources/js/app.tsx": {
-    "file": "assets/app-BpYH93D9.js",
+    "file": "assets/app-URO_p_e1.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
     "css": [
-      "assets/app-DABPX-bR.css"
+      "assets/app-DzSPdwtt.css"
     ],
     "assets": [
       "assets/clubhub-flame-C_XH4Ts1.svg",
@@ -26,8 +26,12 @@
       "assets/payment-failed-DmQquqS0.webp",
       "assets/empty-mentions-BoPDXrh_.webp",
       "assets/empty-knowledge-5yeuuBQU.webp",
+      "assets/author-handshake-BvKzcPTC.webp",
+      "assets/author-results-BfK6Z6H5.webp",
       "assets/clubhub-logo-Bg9iuaCz.svg",
       "assets/author-launch-Cdc0zzTx.webp",
+      "assets/author-posts-BErqFbc4.webp",
+      "assets/author-analytics-PNfSKAIL.webp",
       "assets/golos-ui-400-normal-CRHVgSaW.woff2",
       "assets/golos-ui-500-normal-ClFF5EQ6.woff2",
       "assets/golos-ui-700-normal-C02RMCvB.woff2",
@@ -36,6 +40,14 @@
       "assets/reactions-CuW2EomH.ttf"
     ]
   },
+  "resources/js/assets/author-analytics.webp": {
+    "file": "assets/author-analytics-PNfSKAIL.webp",
+    "src": "resources/js/assets/author-analytics.webp"
+  },
+  "resources/js/assets/author-handshake.webp": {
+    "file": "assets/author-handshake-BvKzcPTC.webp",
+    "src": "resources/js/assets/author-handshake.webp"
+  },
   "resources/js/assets/author-invite.webp": {
     "file": "assets/author-invite-DTteNJgu.webp",
     "src": "resources/js/assets/author-invite.webp"
@@ -43,6 +55,14 @@
   "resources/js/assets/author-launch.webp": {
     "file": "assets/author-launch-Cdc0zzTx.webp",
     "src": "resources/js/assets/author-launch.webp"
+  },
+  "resources/js/assets/author-posts.webp": {
+    "file": "assets/author-posts-BErqFbc4.webp",
+    "src": "resources/js/assets/author-posts.webp"
+  },
+  "resources/js/assets/author-results.webp": {
+    "file": "assets/author-results-BfK6Z6H5.webp",
+    "src": "resources/js/assets/author-results.webp"
   },
   "resources/js/assets/clubhub-flame.svg": {
     "file": "assets/clubhub-flame-C_XH4Ts1.svg",
