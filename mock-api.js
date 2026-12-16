@@ -289,6 +289,9 @@
         data.sort((a, b) => String(a[sort]).localeCompare(String(b[sort]), 'ru', { numeric: true }) * (q.get('direction') === 'desc' ? -1 : 1));
         return jsonResponse({ data, meta: { current_page: 1, last_page: 1, total: data.length }, calculated_at: '2026-12-16T11:30:00Z' });
       }
+      if (sub === '/value-question') return jsonResponse({
+        paid_users: 1, answered_users: 0, unanswered_users: 1, distribution: [],
+      });
       const memberDetailMatch = sub.match(/^\/(?:crm\/)?members\/(\d+)$/);
       if (memberDetailMatch) {
         const uid = Number(memberDetailMatch[1]);
@@ -383,7 +386,11 @@
       }
       if (sub.match(/^\/feed\/\d+\/comments$/)) return jsonResponse(resultPage(comments));
       if (sub === '/profile-reports' || sub === '/feed/reports') return jsonResponse({ ...page, report_count: 0, pending_count: 0 });
-      if (sub === '/materials') return jsonResponse({ ...page, data: [{ id: 1, community_id: cid, title: 'Чек-лист запуска Telegram Mini App', description: 'Пошаговая проверка от витрины до первого возврата.', category: 'Запуск', competency_tags: ['Продукт'], featured_month: null, type: 'guide', format: 'article', body: 'Чек-лист', url: null, file_name: null, file_size: null, download_allowed: true, access: 'community', cohort_id: null, status: 'published', created_at: '2026-12-10T11:00:00Z', updated_at: '2026-12-14T11:00:00Z' }], total: 1, categories: [], can_manage: true, can_configure: true, competency_suggestions: ['Продуктовая стратегия', 'Исследования'] });
+      if (sub === '/materials' || sub === '/materials/1') {
+        const material = { id: 1, community_id: cid, title: 'Чек-лист запуска Telegram Mini App', description: 'Пошаговая проверка от витрины до первого возврата.', category: 'Запуск', competency_tags: ['Продукт'], featured_month: null, type: 'guide', format: 'article', body: 'Чек-лист', url: null, file_name: null, file_size: null, download_allowed: true, access: 'community', cohort_id: null, status: 'published', created_at: '2026-12-10T11:00:00Z', updated_at: '2026-12-14T11:00:00Z' };
+        if (sub === '/materials/1') return jsonResponse({ material });
+        return jsonResponse({ ...page, data: [material], total: 1, categories: [], can_manage: true, can_configure: true, competency_suggestions: ['Продуктовая стратегия', 'Исследования'] });
+      }
       if (sub === '/legal-documents') return jsonResponse({ versions: aSettings.legal_versions, platform_documents: [] });
       return jsonResponse({ ...page, ok: true });
     }
