@@ -27,6 +27,7 @@
     'author-offers': adminBase + '/offers',
     'author-feed': adminBase + '/feed',
     'author-events': adminBase + '/events',
+    'author-rsvps': adminBase + '/events/42/rsvps',
     'author-materials': adminBase + '/materials',
     'author-access': adminBase + '/access',
     'author-analytics': adminBase + '/analytics',
@@ -259,12 +260,58 @@
       if (sub === '/events/42') return jsonResponse({ event: { ...eventObj, local_starts_at: '2027-01-18T18:00', location: null, audience: null, preparation: null, going_day_reminder: true, going_hour_reminder: true, maybe_day_reminder: false } });
       if (sub === '/events/42/rsvps') return jsonResponse({ ...page, data: [{ id: 1, user_id: 2, name: 'Дарья Смирнова', email: 'daria@example.test', status: 'going', attended_at: null, attendance_marked_at: null, attendance_marked_by: null, created_at: '2026-12-14T10:00:00Z', updated_at: '2026-12-14T10:00:00Z' }], total: 1, event: eventObj, deleted_at: null, event_total: 1, going_count: 6, maybe_count: 2, attended_count: 0, next_ritual: null });
       if (sub === '/members' || sub === '/crm/members') return jsonResponse({ data: [{ user_id: 2, name: 'Дарья Смирнова', email: 'daria@example.test', status: 'active', membership_status: 'active', author_participation: false, removed: false, manual_granted: false, manual_revoked: false, access: true, subscription_status: 'active', activity7: 9, activity30: 28, last_action: 'feed_post_created', last_action_at: '2026-12-16T10:15:00Z', welcome_completed: true, checklist: [] }, { user_id: 3, name: 'Иван Петров', email: 'ivan@example.test', status: 'active', membership_status: 'active', author_participation: false, removed: false, manual_granted: true, manual_revoked: false, access: true, subscription_status: null, activity7: 5, activity30: 14, last_action: 'event_rsvp_changed', last_action_at: '2026-12-15T18:40:00Z', welcome_completed: true, checklist: [] }], meta: { current_page: 1, last_page: 1, total: 2 }, calculated_at: '2026-12-16T11:30:00Z' });
+      const memberDetailMatch = sub.match(/^\/(?:crm\/)?members\/(\d+)$/);
+      if (memberDetailMatch) {
+        const uid = Number(memberDetailMatch[1]);
+        const isIvan = uid === 3;
+        return jsonResponse({
+          member: {
+            user_id: uid,
+            name: isIvan ? 'Иван Петров' : 'Дарья Смирнова',
+            email: isIvan ? 'ivan@example.test' : 'daria@example.test',
+            status: 'active',
+            membership_status: 'active',
+            author_participation: false,
+            removed: false,
+            manual_granted: isIvan,
+            manual_revoked: false,
+            access: true,
+            subscription_status: isIvan ? null : 'active',
+            activity7: isIvan ? 5 : 9,
+            activity30: isIvan ? 14 : 28,
+            last_action: isIvan ? 'event_rsvp_changed' : 'feed_post_created',
+            last_action_at: '2026-12-16T10:15:00Z',
+            welcome_completed: true,
+            checklist: [
+              { key: 'profile', label: 'Заполнить профиль', available: true, completed: true },
+              { key: 'introduction', label: 'Представиться в ленте', available: true, completed: !isIvan },
+            ],
+            profile: {
+              display_name: isIvan ? 'Иван Петров' : 'Дарья Смирнова',
+              city: isIvan ? 'Санкт-Петербург' : 'Москва',
+              niche: isIvan ? 'Product Design' : 'B2B SaaS',
+              competencies: isIvan ? ['UX-дизайн', 'Дизайн-системы'] : ['Продуктовая стратегия', 'Исследования', 'Рост'],
+              help: isIvan ? 'Разберу интерфейс вашего продукта.' : 'Помогу разобрать воронку активации и приоритизацию бэклога.',
+              request: isIvan ? 'Ищу продакта для обмена опытом по AI.' : 'Ищу опыт запуска платных подписок в Telegram Mini App.',
+            },
+            materials: [{ id: 1, title: 'Чек-лист запуска Telegram Mini App', manual_granted: isIvan }],
+          },
+          calculated_at: '2026-12-16T11:30:00Z',
+        });
+      }
+      if (sub.match(/^\/(?:crm\/)?members\/\d+\/materials\/\d+$/)) return jsonResponse({ ok: true });
+      if (sub.match(/^\/events\/\d+\/rsvps\/\d+\/attendance$/)) {
+        const body = await readBody(init);
+        return jsonResponse({ event_id: 42, attendance: { id: 1, user_id: 2, name: 'Дарья Смирнова', email: 'daria@example.test', status: 'going', attended_at: body.attended ? new Date().toISOString() : null, attendance_marked_at: new Date().toISOString(), attendance_marked_by: user.id, created_at: '2026-12-14T10:00:00Z', updated_at: new Date().toISOString() } });
+      }
       if (sub === '/applications') return jsonResponse({ applications: [{ id: 501, user_id: 9, decision: 'pending', profile: { display_name: 'Максим Орлов', city: 'Москва', request: 'Разобрать стратегию' }, answers: [] }], has_more: false });
       if (sub === '/cohorts') return jsonResponse({ ...page, data: [{ id: 1, community_id: cid, name: 'Поток «Запуск 2026»', description: 'Участники первого запуска клуба', member_count: 18 }, { id: 2, community_id: cid, name: 'Менторы и эксперты', description: 'Приглашённые практики для разборов', member_count: 6 }], total: 2 });
       if (sub === '/offers') return jsonResponse({ ...page, data: [{ id: 1, community_id: cid, title: 'Индивидуальный продуктовый разбор', summary: '60 минут разбора вашего продукта 1-на-1.', status: 'published', published: true, price_minor: 1500000, currency: 'RUB', unread_count: 2, leads_count: 7, created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-15T14:20:00Z' }], total: 1 });
       if (sub === '/offers/tariffs' || sub === '/tariffs' || sub === '/billing-tariffs') return jsonResponse({ tariffs: [{ id: 1, seller_user_id: user.id, kind: 'subscription', subject_id: null, title: 'Клуб на месяц', amount_minor: 490000, period_months: 1, active: true }] });
-      if (sub === '/feed/settings') return jsonResponse({ types, tags, allow_participant_posts: true, moderation_mode: 'post' });
+      if (sub === '/feed/settings') return jsonResponse({ types, tags, moderators: [], allow_participant_posts: true, moderation_mode: 'post' });
       if (sub === '/feed/moderation' || sub === '/feed') return jsonResponse({ ...page, types, tags, data: defaultPosts, total: defaultPosts.length, can_configure: true, moderation_counts: { hidden_posts: 0, hidden_comments: 0 } });
+      if (sub.match(/^\/feed\/\d+\/comments$/)) return jsonResponse({ ...page, data: [{ id: 101, author: { id: 3, name: 'Иван Петров' }, body: 'Мы запускали через короткий опрос в боте на 30 человек — отлично сработало!', hidden: false, created_at: new Date(Date.now() - 600000).toISOString() }], total: 1 });
+      if (sub === '/profile-reports' || sub === '/feed/reports') return jsonResponse({ ...page, data: [], total: 0 });
       if (sub === '/materials') return jsonResponse({ ...page, data: [{ id: 1, community_id: cid, title: 'Чек-лист запуска Telegram Mini App', description: 'Пошаговая проверка от витрины до первого возврата.', category: 'Запуск', competency_tags: ['Продукт'], featured_month: null, type: 'guide', format: 'article', body: 'Чек-лист', url: null, file_name: null, file_size: null, download_allowed: true, access: 'community', cohort_id: null, status: 'published', created_at: '2026-12-10T11:00:00Z', updated_at: '2026-12-14T11:00:00Z' }], total: 1, categories: [], can_manage: true, can_configure: true, competency_suggestions: ['Продуктовая стратегия', 'Исследования'] });
       if (sub === '/legal-documents') return jsonResponse({ versions: aSettings.legal_versions, platform_documents: [] });
       return jsonResponse({ ...page, ok: true });
