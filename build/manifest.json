@@ -1,11 +1,11 @@
 {
   "resources/js/app.tsx": {
-    "file": "assets/app-URO_p_e1.js",
+    "file": "assets/app-OCQ-QBF2.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
     "css": [
-      "assets/app-DzSPdwtt.css"
+      "assets/app-D8SR5_fa.css"
     ],
     "assets": [
       "assets/clubhub-flame-C_XH4Ts1.svg",
@@ -19,6 +19,7 @@
       "assets/experience-C3QNliNM.webp",
       "assets/offer-De6P09_6.webp",
       "assets/empty-catalog-Su6KYZwT.webp",
+      "assets/empty-swipes-DR_BGm3_.webp",
       "assets/personal-empty-matches-DbBaeHjV.webp",
       "assets/empty-ai-match-CfJMOuzj.webp",
       "assets/dashboard-none-iPBBBXeG.webp",
@@ -95,6 +96,10 @@
   "resources/js/assets/empty-mentions.webp": {
     "file": "assets/empty-mentions-BoPDXrh_.webp",
     "src": "resources/js/assets/empty-mentions.webp"
+  },
+  "resources/js/assets/empty-swipes.webp": {
+    "file": "assets/empty-swipes-DR_BGm3_.webp",
+    "src": "resources/js/assets/empty-swipes.webp"
   },
   "resources/js/assets/feed-emoji.woff2": {
     "file": "assets/feed-emoji-DWrnihBX.woff2",
