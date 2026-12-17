@@ -10,8 +10,8 @@
   <script>
     window.addEventListener("error", function (e) {
       var t = e && e.target;
-      if (t && (t.tagName === "SCRIPT" || t.tagName === "LINK") && !sessionStorage.getItem("ch_cb21")) {
-        sessionStorage.setItem("ch_cb21", "1");
+      if (t && (t.tagName === "SCRIPT" || t.tagName === "LINK") && !sessionStorage.getItem("ch_cb22")) {
+        sessionStorage.setItem("ch_cb22", "1");
         var u = new URL(location.href);
         u.searchParams.set("_cb", String(Date.now()));
         location.replace(u.toString());
@@ -19,8 +19,9 @@
     }, true);
   </script>
   <link rel="stylesheet" href="/build/assets/app-D7arNhg1.css">
-  <link rel="stylesheet" href="/v21-polish.css?v=21">
-  <script src="/mock-api.js?v=21"></script>
+  <link rel="stylesheet" href="/v22-polish.css?v=22">
+  <script src="/mock-api.js?v=22"></script>
+  <script src="/tma-sdk-v22.js?v=22"></script>
   <script type="module" src="/build/assets/app-C2AFDwE5.js"></script>
 </head>
 <body>
