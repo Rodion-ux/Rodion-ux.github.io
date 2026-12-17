@@ -919,16 +919,28 @@
     if (/\/networking\/matches\/\d+$/.test(p)) return jsonResponse({ match: { id: 1, profile: participantMembers[0] }, starter: 'Привет! Увидел в клубе твой опыт в B2B SaaS — буду рад обменяться инсайтами по активации.', telegram_url: 'https://t.me/daria_pm' });
     if (p.endsWith('/rituals')) return jsonResponse({ rituals: [], can_moderate: false, can_propose: false });
     if (p.endsWith('/event-proposals')) return jsonResponse({ proposals: [], can_moderate: false });
-    if (/\/curriculum\/\d+\/completion$/.test(p)) return jsonResponse({ ok: true });
-    if (p.endsWith('/curriculum')) return jsonResponse({
-      data: [
-        { id: 1, title: 'Декабрь · Фундамент продукта', theme: 'От глубинных интервью и проверки спроса до понятного первого экрана Mini App.', starts_on: '2026-12-01', ends_on: '2026-12-31', position: 1, task: 'Пройдите чек-лист запуска и поделитесь в ленте 3 главными инсайтами из интервью.', status: 'published', completed: true, materials: [{ id: 1, title: libraryMaterials[0].title }, { id: 2, title: libraryMaterials[1].title }], events: [{ id: 42, title: eventObj.title }] },
-        { id: 2, title: 'Январь · Активация и рост', theme: 'Как удерживать участников в клубе, строить ритуалы и экономику подписок.', starts_on: '2027-01-01', ends_on: '2027-01-31', position: 2, task: 'Соберите 3 гипотезы активации на первую неделю и принесите на разбор.', status: 'published', completed: false, materials: [{ id: 3, title: libraryMaterials[2].title }, { id: 4, title: libraryMaterials[3].title }], events: [] },
-      ],
-      progress: { total: 2, completed: 1 },
-      can_configure: false,
-      featured_materials: [{ id: 1, title: libraryMaterials[0].title }],
-    });
+    const curriculumCompletionMatch = p.match(/\/curriculum\/(\d+)\/completion$/);
+    if (curriculumCompletionMatch) {
+      const periodId = Number(curriculumCompletionMatch[1]);
+      const body = method === 'PUT' || method === 'POST' ? await readBody(init) : {};
+      const nextCompleted = { 1: true, 2: false, ...(st.curriculumCompleted || {}) };
+      nextCompleted[periodId] = body.completed !== undefined ? Boolean(body.completed) : !nextCompleted[periodId];
+      saveState({ ...st, curriculumCompleted: nextCompleted });
+      return jsonResponse({ ok: true, completed: nextCompleted[periodId] });
+    }
+    if (p.endsWith('/curriculum')) {
+      const completionMap = { 1: true, 2: false, ...(st.curriculumCompleted || {}) };
+      const items = [
+        { id: 1, title: 'Декабрь · Фундамент продукта', theme: 'От глубинных интервью и проверки спроса до понятного первого экрана Mini App.', starts_on: '2026-12-01', ends_on: '2026-12-31', position: 1, task: 'Пройдите чек-лист запуска и поделитесь в ленте 3 главными инсайтами из интервью.', status: 'published', completed: Boolean(completionMap[1]), materials: [{ id: 1, title: libraryMaterials[0].title }, { id: 2, title: libraryMaterials[1].title }], events: [{ id: 42, title: eventObj.title }] },
+        { id: 2, title: 'Январь · Активация и рост', theme: 'Как удерживать участников в клубе, строить ритуалы и экономику подписок.', starts_on: '2027-01-01', ends_on: '2027-01-31', position: 2, task: 'Соберите 3 гипотезы активации на первую неделю и принесите на разбор.', status: 'published', completed: Boolean(completionMap[2]), materials: [{ id: 3, title: libraryMaterials[2].title }, { id: 4, title: libraryMaterials[3].title }], events: [] },
+      ];
+      return jsonResponse({
+        data: items,
+        progress: { total: items.length, completed: items.filter((item) => item.completed).length },
+        can_configure: false,
+        featured_materials: [{ id: 1, title: libraryMaterials[0].title }],
+      });
+    }
     if (p.endsWith('/materials/resume')) return jsonResponse({ resume: null });
     if (p.endsWith('/materials/categories')) return jsonResponse({ data: ['Запуск', 'Исследования', 'Рост', 'Разборы'], current_page: 1, last_page: 1, total: 4 });
     if (p.endsWith('/materials') || p.endsWith('/materials/search')) {
