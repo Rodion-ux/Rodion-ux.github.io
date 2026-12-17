@@ -1,11 +1,11 @@
 {
   "resources/js/app.tsx": {
-    "file": "assets/app-Dckg8QiN.js",
+    "file": "assets/app-Co1WbYtw.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
     "css": [
-      "assets/app-CbJ4294f.css"
+      "assets/app-GZqPZDsc.css"
     ],
     "assets": [
       "assets/clubhub-flame-C_XH4Ts1.svg",
@@ -26,13 +26,22 @@
       "assets/check-B2lCIxrR.webp",
       "assets/payment-failed-DmQquqS0.webp",
       "assets/empty-mentions-BoPDXrh_.webp",
+      "assets/author-results-BfK6Z6H5.webp",
       "assets/empty-knowledge-5yeuuBQU.webp",
       "assets/author-handshake-BvKzcPTC.webp",
-      "assets/author-results-BfK6Z6H5.webp",
+      "assets/crm-access-shield-B5YSxeQL.webp",
+      "assets/crm-payment-card-B8MKrNKl.webp",
+      "assets/crm-materials-access-cbz9sgVD.webp",
+      "assets/crm-manage-member-B8fa3AYu.webp",
       "assets/clubhub-logo-Bg9iuaCz.svg",
       "assets/author-launch-Cdc0zzTx.webp",
       "assets/author-posts-BErqFbc4.webp",
+      "assets/author-wallet-De6OEOJA.webp",
       "assets/author-analytics-PNfSKAIL.webp",
+      "assets/author-page-about-D28WmKR4.webp",
+      "assets/author-page-design-B37PhV3k.webp",
+      "assets/author-page-storefront-Dn2rHRgo.webp",
+      "assets/author-page-welcome-CZK0bPny.webp",
       "assets/golos-ui-400-normal-CRHVgSaW.woff2",
       "assets/golos-ui-500-normal-ClFF5EQ6.woff2",
       "assets/golos-ui-700-normal-C02RMCvB.woff2",
@@ -57,6 +66,22 @@
     "file": "assets/author-launch-Cdc0zzTx.webp",
     "src": "resources/js/assets/author-launch.webp"
   },
+  "resources/js/assets/author-page-about.webp": {
+    "file": "assets/author-page-about-D28WmKR4.webp",
+    "src": "resources/js/assets/author-page-about.webp"
+  },
+  "resources/js/assets/author-page-design.webp": {
+    "file": "assets/author-page-design-B37PhV3k.webp",
+    "src": "resources/js/assets/author-page-design.webp"
+  },
+  "resources/js/assets/author-page-storefront.webp": {
+    "file": "assets/author-page-storefront-Dn2rHRgo.webp",
+    "src": "resources/js/assets/author-page-storefront.webp"
+  },
+  "resources/js/assets/author-page-welcome.webp": {
+    "file": "assets/author-page-welcome-CZK0bPny.webp",
+    "src": "resources/js/assets/author-page-welcome.webp"
+  },
   "resources/js/assets/author-posts.webp": {
     "file": "assets/author-posts-BErqFbc4.webp",
     "src": "resources/js/assets/author-posts.webp"
@@ -65,6 +90,10 @@
     "file": "assets/author-results-BfK6Z6H5.webp",
     "src": "resources/js/assets/author-results.webp"
   },
+  "resources/js/assets/author-wallet.webp": {
+    "file": "assets/author-wallet-De6OEOJA.webp",
+    "src": "resources/js/assets/author-wallet.webp"
+  },
   "resources/js/assets/clubhub-flame.svg": {
     "file": "assets/clubhub-flame-C_XH4Ts1.svg",
     "src": "resources/js/assets/clubhub-flame.svg"
@@ -72,6 +101,22 @@
   "resources/js/assets/clubhub-logo.svg": {
     "file": "assets/clubhub-logo-Bg9iuaCz.svg",
     "src": "resources/js/assets/clubhub-logo.svg"
+  },
+  "resources/js/assets/crm-access-shield.webp": {
+    "file": "assets/crm-access-shield-B5YSxeQL.webp",
+    "src": "resources/js/assets/crm-access-shield.webp"
+  },
+  "resources/js/assets/crm-manage-member.webp": {
+    "file": "assets/crm-manage-member-B8fa3AYu.webp",
+    "src": "resources/js/assets/crm-manage-member.webp"
+  },
+  "resources/js/assets/crm-materials-access.webp": {
+    "file": "assets/crm-materials-access-cbz9sgVD.webp",
+    "src": "resources/js/assets/crm-materials-access.webp"
+  },
+  "resources/js/assets/crm-payment-card.webp": {
+    "file": "assets/crm-payment-card-B8MKrNKl.webp",
+    "src": "resources/js/assets/crm-payment-card.webp"
   },
   "resources/js/assets/dashboard-none.webp": {
     "file": "assets/dashboard-none-iPBBBXeG.webp",
