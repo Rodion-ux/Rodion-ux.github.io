@@ -1,11 +1,11 @@
 {
   "resources/js/app.tsx": {
-    "file": "assets/app-CdepZoHC.js",
+    "file": "assets/app-vIjqdyXL.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
     "css": [
-      "assets/app-CdBZ1Xqy.css"
+      "assets/app-C0d-_31z.css"
     ],
     "assets": [
       "assets/clubhub-flame-C_XH4Ts1.svg",
@@ -33,7 +33,6 @@
       "assets/crm-payment-card-B8MKrNKl.webp",
       "assets/crm-materials-access-cbz9sgVD.webp",
       "assets/crm-manage-member-B8fa3AYu.webp",
-      "assets/clubhub-logo-Bg9iuaCz.svg",
       "assets/author-launch-Cdc0zzTx.webp",
       "assets/author-posts-BErqFbc4.webp",
       "assets/author-wallet-De6OEOJA.webp",
@@ -97,10 +96,6 @@
   "resources/js/assets/clubhub-flame.svg": {
     "file": "assets/clubhub-flame-C_XH4Ts1.svg",
     "src": "resources/js/assets/clubhub-flame.svg"
-  },
-  "resources/js/assets/clubhub-logo.svg": {
-    "file": "assets/clubhub-logo-Bg9iuaCz.svg",
-    "src": "resources/js/assets/clubhub-logo.svg"
   },
   "resources/js/assets/crm-access-shield.webp": {
     "file": "assets/crm-access-shield-B5YSxeQL.webp",
