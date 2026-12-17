@@ -49,19 +49,41 @@
     'author-finance': '/admin/finance?community_id=1',
   };
 
-  const STORE_KEY = 'clubhub_tma_demo_state_v1';
-  let memState = { logged: false, verified: false, profile_state: 'unstarted', goal: null, profile: null, status: null, posts: null };
+  const STORE_KEY = 'clubhub_tma_demo_state_v2';
+  let memState = { logged: false, verified: false, profile_state: 'unstarted', goal: null, profile: null, status: null, posts: null, phone: null, last_path: null };
   function loadState() {
     try {
-      const raw = sessionStorage.getItem(STORE_KEY);
+      const raw = localStorage.getItem(STORE_KEY) || sessionStorage.getItem(STORE_KEY);
       if (raw) return { ...memState, ...JSON.parse(raw) };
     } catch {}
     return { ...memState };
   }
   function saveState(next) {
     memState = { ...next };
-    try { sessionStorage.setItem(STORE_KEY, JSON.stringify(memState)); } catch {}
+    const serialized = JSON.stringify(memState);
+    try { localStorage.setItem(STORE_KEY, serialized); } catch {}
+    try { sessionStorage.setItem(STORE_KEY, serialized); } catch {}
   }
+
+  // Remember the user's last authenticated SPA route so reopening the Mini App restores their session.
+  function trackAuthenticatedPath(url) {
+    try {
+      const next = new URL(url, window.location.origin);
+      if (next.pathname.startsWith('/app') || next.pathname.startsWith('/admin')) {
+        const cur = loadState();
+        if (cur.logged) {
+          cur.last_path = next.pathname + next.search;
+          saveState(cur);
+        }
+      }
+    } catch {}
+  }
+  const origPushState = window.history.pushState.bind(window.history);
+  window.history.pushState = function (state, unused, url) {
+    const res = origPushState(state, unused, url);
+    if (url) trackAuthenticatedPath(String(url));
+    return res;
+  };
 
   // Resolve entry route before React mounts
   const loc = new URL(window.location.href);
@@ -69,39 +91,46 @@
   const sp = loc.searchParams;
   const tgStart = sp.get('tgWebAppStartParam') || '';
   const toParam = sp.get('to') || tgStart;
+  const hasExplicitTarget = Boolean(toParam && Object.prototype.hasOwnProperty.call(routes, toParam));
 
   let entryKey = null;
   if (path === '/tma') {
-    entryKey = Object.prototype.hasOwnProperty.call(routes, toParam) ? toParam : 'start';
+    entryKey = hasExplicitTarget ? toParam : 'start';
   } else if (path.startsWith('/demo/')) {
     const k = path.slice(6);
     if (Object.prototype.hasOwnProperty.call(routes, k)) entryKey = k;
   } else if (path === '/') {
-    entryKey = Object.prototype.hasOwnProperty.call(routes, toParam) ? toParam : 'start';
+    entryKey = hasExplicitTarget ? toParam : 'start';
   }
 
   if (entryKey) {
-    const logged = !['start', 'return', 'login'].includes(entryKey);
-    const returning = entryKey === 'return';
-    saveState({
-      logged,
-      verified: entryKey === 'verified',
-      profile_state: 'unstarted',
-      goal: null,
-      profile: null,
-      status: null,
-      posts: null,
-    });
-    try {
-      for (const [k, v] of [['edplace-returning-account:v1', '12'], ['edplace-returning-email:v1', 'alex@example.test']]) {
-        if (returning) localStorage.setItem(k, v); else localStorage.removeItem(k);
-      }
-      if (returning) sessionStorage.setItem('edplace-explicit-logout', 'true');
-      else sessionStorage.removeItem('edplace-explicit-logout');
-    } catch {}
-    // The WebApp SDK reads the launch fragment after the demo selects its route.
+    const existing = loadState();
     const launch = new URLSearchParams(loc.hash.slice(1)).has('tgWebAppData') ? loc.hash : '';
-    window.history.replaceState(null, '', routes[entryKey] + launch);
+    if (!hasExplicitTarget && path === '/tma' && existing.logged) {
+      const target = existing.last_path && (existing.last_path.startsWith('/app') || existing.last_path.startsWith('/admin'))
+        ? existing.last_path
+        : home;
+      window.history.replaceState(null, '', target + launch);
+    } else {
+      const logged = !['start', 'return', 'login'].includes(entryKey);
+      const returning = entryKey === 'return';
+      saveState({
+        ...existing,
+        logged,
+        verified: entryKey === 'verified' || (logged && existing.verified),
+        profile_state: logged ? (existing.profile_state || 'unstarted') : 'unstarted',
+        goal: hasExplicitTarget && entryKey === 'home' ? null : (logged ? existing.goal : null),
+        last_path: logged ? routes[entryKey] : null,
+      });
+      try {
+        for (const [k, v] of [['edplace-returning-account:v1', '12'], ['edplace-returning-email:v1', 'alex@example.test']]) {
+          if (returning) localStorage.setItem(k, v); else localStorage.removeItem(k);
+        }
+        if (returning) sessionStorage.setItem('edplace-explicit-logout', 'true');
+        else sessionStorage.removeItem('edplace-explicit-logout');
+      } catch {}
+      window.history.replaceState(null, '', routes[entryKey] + launch);
+    }
   }
 
   const guest = { invitation_validated: true, draft: { id: 'guest', revision: 1, step: 5, fields: {} }, community: null, documents: [], processing_allowed: false };
@@ -207,6 +236,7 @@
 
     if (p === '/api/auth/logout') {
       st.logged = false;
+      st.last_path = null;
       saveState(st);
       return jsonResponse({ user: null });
     }
@@ -214,7 +244,21 @@
       return jsonResponse(st.logged ? { ...session, communities: [club, club2] } : { ...session, user: null, preferredClub: null, destination: null, communities: [], participant_communities: [] });
     }
     if (p === '/api/auth/identity') return jsonResponse({ user });
-    if (p === '/api/auth/capabilities') return jsonResponse({ passkey_enabled: false, telegram_biometric_enabled: false });
+    if (p === '/api/auth/capabilities') return jsonResponse({ passkey_enabled: false, telegram_biometric_enabled: false, telegram_phone_enabled: true });
+    if (p === '/api/auth/telegram-phone/login') {
+      const body = await readBody(init);
+      const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+      const resolvedName = tgUser ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ').trim() : '';
+      st.logged = true;
+      st.verified = true;
+      st.phone = body.phone || st.phone || '+7 (999) 123-45-67';
+      st.last_path = home;
+      saveState(st);
+      return jsonResponse({
+        ...session,
+        user: { ...user, ...(resolvedName ? { name: resolvedName } : {}), phone: st.phone },
+      });
+    }
     if (p === '/api/auth/credentials') return jsonResponse({ credentials: [] });
     if (p === '/api/auth/sessions') return jsonResponse({ sessions: [{ id: 's-cur', method: 'email_code', user_agent: navigator.userAgent, current: true, last_seen_at: new Date().toISOString() }] });
     if (p === '/api/finance/access-alerts') return jsonResponse({ user_id: user.id, alerts: [] });
@@ -652,6 +696,8 @@
       const body = await readBody(init);
       if (body.code === '000000') return jsonResponse({ code: 'invalid_code', message: 'Неверный код' }, 422);
       st.logged = true;
+      st.verified = true;
+      st.last_path = home;
       saveState(st);
       return jsonResponse(session);
     }
