@@ -586,7 +586,7 @@
           return jsonResponse({ period: { ...periods[0], ...body, id: body.id || 3, materials: [], events: [] } });
         }
         if (method === 'DELETE') return jsonResponse({ ok: true });
-        return jsonResponse({ data: cid === 1 ? periods : [], progress: { total: 2, completed: 1 }, can_configure: true, featured_materials: [{ id: 1, title: 'Чек-лист запуска Telegram Mini App' }] });
+        return jsonResponse({ data: cid === 1 ? periods : [], progress: { total: 2, completed: 1 }, can_configure: true, featured_materials: [{ id: 1, title: 'Чек-лист запуска Telegram Mini App' }], materials: [{ id: 1, title: 'Чек-лист запуска Telegram Mini App' }], events: [{ id: 42, title: eventObj.title }] });
       }
       if (sub === '/offers' || sub.startsWith('/offers/1')) {
         const leads = ['Дарья Смирнова', 'Иван Петров'].map((display_name, i) => ({
@@ -659,11 +659,12 @@
       if (sub === '/materials/1/pricing' || /^\/materials\/\d+\/pricing$/.test(sub)) return jsonResponse({ editable: true, paid: false, tariff: null });
       if (sub === '/materials' || sub === '/materials/1') {
         const material = { id: 1, community_id: cid, title: 'Чек-лист запуска Telegram Mini App', description: 'Пошаговая проверка от витрины до первого возврата.', category: 'Запуск', competency_tags: ['Продукт'], featured_month: null, type: 'guide', format: 'article', body: 'Чек-лист', url: null, file_name: null, file_size: null, download_allowed: true, access: 'community', cohort_id: null, status: 'published', created_at: '2026-12-10T11:00:00Z', updated_at: '2026-12-14T11:00:00Z' };
+        const pricing = { paid: false, editable: true, tariff: null, version: '1' };
         if (method === 'POST' || method === 'PUT') {
           const body = await readBody(init);
-          return jsonResponse({ material: { ...material, ...body, updated_at: new Date().toISOString() } });
+          return jsonResponse({ material: { ...material, ...body, updated_at: new Date().toISOString() }, pricing });
         }
-        if (sub === '/materials/1') return jsonResponse({ material });
+        if (sub === '/materials/1') return jsonResponse({ material, pricing });
         return jsonResponse({ ...page, data: [material], total: 1, categories: [], can_manage: true, can_configure: true, competency_suggestions: ['Продуктовая стратегия', 'Исследования'] });
       }
       if (sub === '/legal-documents') {
