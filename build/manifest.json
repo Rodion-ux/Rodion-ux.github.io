@@ -1,11 +1,11 @@
 {
   "resources/js/app.tsx": {
-    "file": "assets/app-Wicsrvqh.js",
+    "file": "assets/app-CWj1aKqI.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
     "css": [
-      "assets/app-C-bBSpdN.css"
+      "assets/app-BwulMc4J.css"
     ],
     "assets": [
       "assets/clubhub-flame-C_XH4Ts1.svg",
@@ -23,10 +23,10 @@
       "assets/personal-empty-matches-DbBaeHjV.webp",
       "assets/empty-ai-match-CfJMOuzj.webp",
       "assets/dashboard-none-iPBBBXeG.webp",
+      "assets/author-results-BfK6Z6H5.webp",
       "assets/check-B2lCIxrR.webp",
       "assets/payment-failed-DmQquqS0.webp",
       "assets/empty-mentions-BoPDXrh_.webp",
-      "assets/author-results-BfK6Z6H5.webp",
       "assets/empty-knowledge-5yeuuBQU.webp",
       "assets/author-handshake-BvKzcPTC.webp",
       "assets/crm-access-shield-B5YSxeQL.webp",
