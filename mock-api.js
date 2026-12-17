@@ -261,11 +261,51 @@
         { id: 2, kind: 'offer', subject_id: 1, title: 'Индивидуальный продуктовый разбор', subject_title: 'Индивидуальный продуктовый разбор', amount_minor: 1500000, currency: 'RUB', period_months: null, active: true, one_time: true },
       ],
       payments: [
+        ...(st.extraPayments || []),
         { id: 901, kind: 'subscription', subject_id: 1, amount_minor: 490000, period_months: 1, status: 'succeeded', fulfillment_status: 'completed', created_at: '2026-12-14T11:20:00Z', period_end: '2027-01-14T11:20:00Z' },
       ],
       refunds: st.refunds || [],
       subscriptions: [{ id: 1, auto_renew: true, paid_through: '2027-01-14T11:20:00Z', grace_until: null, renewal_amount_minor: 490000, renewal_period_months: 1, renewal_currency: 'RUB' }],
     });
+    if (/^\/api\/communities\/\d+\/payments$/.test(p) && method === 'POST') {
+      const body = await readBody(init);
+      const nextId = 902 + (st.extraPayments?.length || 0);
+      const created = {
+        id: nextId,
+        kind: body.kind || 'subscription',
+        subject_id: body.subject_id ?? 1,
+        amount_minor: body.accepted_amount_minor ?? (body.kind === 'offer' ? 1500000 : 490000),
+        period_months: body.accepted_period_months ?? (body.kind === 'subscription' ? 1 : null),
+        status: 'succeeded',
+        fulfillment_status: 'completed',
+        created_at: new Date().toISOString(),
+        period_end: body.kind === 'subscription' ? '2027-02-14T11:20:00Z' : null,
+      };
+      saveState({ ...st, extraPayments: [created, ...(st.extraPayments || [])] });
+      return jsonResponse(created);
+    }
+    const paymentReconcileMatch = p.match(/^\/api\/communities\/\d+\/payments\/(\d+)\/reconcile$/);
+    if (paymentReconcileMatch && method === 'POST') {
+      const pid = Number(paymentReconcileMatch[1]);
+      const allPayments = [
+        ...(st.extraPayments || []),
+        { id: 901, kind: 'subscription', subject_id: 1, amount_minor: 490000, period_months: 1, status: 'succeeded', fulfillment_status: 'completed', created_at: '2026-12-14T11:20:00Z', period_end: '2027-01-14T11:20:00Z' },
+      ];
+      const found = allPayments.find((item) => item.id === pid) || allPayments[0];
+      return jsonResponse({
+        payment: found,
+        recovery: found.status === 'succeeded' ? 'succeeded' : found.status === 'canceled' ? 'canceled' : 'active',
+      });
+    }
+    const paymentDetailMatch = p.match(/^\/api\/communities\/\d+\/payments\/(\d+)$/);
+    if (paymentDetailMatch && method === 'GET') {
+      const pid = Number(paymentDetailMatch[1]);
+      const allPayments = [
+        ...(st.extraPayments || []),
+        { id: 901, kind: 'subscription', subject_id: 1, amount_minor: 490000, period_months: 1, status: 'succeeded', fulfillment_status: 'completed', created_at: '2026-12-14T11:20:00Z', period_end: '2027-01-14T11:20:00Z' },
+      ];
+      return jsonResponse(allPayments.find((item) => item.id === pid) || allPayments[0]);
+    }
     if (/^\/api\/communities\/\d+\/subscription$/.test(p)) {
       if (method === 'DELETE') { st.subCanceled = true; saveState(st); return jsonResponse({ ok: true }); }
       return jsonResponse({ subscription: { id: 1, auto_renew: !st.subCanceled, paid_through: '2027-01-14T11:20:00Z', grace_until: null, renewal_amount_minor: 490000, renewal_period_months: 1, renewal_currency: 'RUB' } });
@@ -359,7 +399,29 @@
         return jsonResponse({ version: 4, published: true, review_token: 'demo', slug: 'product', access_mode: 'free', draft: { ...baseDraft, ...(body.draft || {}) }, preview_assets: { logo_url: null, portrait_url: null, metrics: { participants: 32, materials: 14 } } });
       }
       if (sub === '/offer-notifications') return jsonResponse({ unread_count: cid === 1 ? 2 : 0 });
-      if (sub === '/events/calendar') return jsonResponse({ day_totals: cid === 1 ? { '2027-01-18': 1 } : {} });
+      if (sub === '/events/calendar') {
+        const reqMonth = q.get('month') || '2027-01';
+        const reqDay = q.get('day') || '';
+        const fullEvent = { ...eventObj, local_starts_at: '2027-01-18T18:00', location: null, audience: null, preparation: null, going_day_reminder: true, going_hour_reminder: true, maybe_day_reminder: false };
+        const hasEvent = cid === 1 && reqMonth === '2027-01' && (!reqDay || reqDay === '2027-01-18');
+        const data = hasEvent ? [fullEvent] : [];
+        return jsonResponse({
+          ...resultPage(data),
+          rituals: [],
+          ritual_last_page: 1,
+          day_totals: cid === 1 && reqMonth === '2027-01' ? { '2027-01-18': 1 } : {},
+        });
+      }
+      if (/^\/events\/\d+\/rsvps\/export$/.test(sub)) {
+        const csv = '\uFEFFИмя,Почта,Ответ,Посещение\nДарья Смирнова,daria@example.test,Иду,Нет\n';
+        return new Response(csv, {
+          status: 200,
+          headers: {
+            'Content-Type': 'text/csv; charset=utf-8',
+            'Content-Disposition': 'attachment; filename="event-42-rsvps.csv"',
+          },
+        });
+      }
       if (sub === '/events') {
         if (method === 'POST') {
           const body = await readBody(init);
