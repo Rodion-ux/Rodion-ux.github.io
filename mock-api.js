@@ -46,7 +46,7 @@
     'author-storefront': adminBase + '/storefront',
     'author-welcome': adminBase + '/welcome',
     'author-legal': adminBase + '/legal-documents',
-    'author-finance': '/admin/finance',
+    'author-finance': '/admin/finance?community_id=1',
   };
 
   const STORE_KEY = 'clubhub_tma_demo_state_v1';
@@ -113,15 +113,18 @@
   const defaultPosts = [
     'Как вы проверяете спрос на новую функцию до начала разработки? Поделитесь опытом.',
     'Собрали обратную связь от первых пользователей. Делюсь результатами интервью.',
+    'Ищу продакта или аналитика с опытом онбординга в Telegram Mini Apps — хочу обсудить воронку первого входа.',
   ].map((body, i) => ({
     id: i + 1,
     community_id: 1,
-    author: { id: i + 2, name: ['Дарья Смирнова', 'Иван Петров'][i], profession: 'Продакт-менеджер' },
-    type: types[i],
-    tags: [tags[i]],
+    author: i === 2
+      ? { id: user.id, name: user.name, profession: 'Основатель продукта' }
+      : { id: i + 2, name: ['Дарья Смирнова', 'Иван Петров'][i], profession: 'Продакт-менеджер' },
+    type: i === 2 ? types[0] : types[i],
+    tags: [tags[i % tags.length]],
     attachments: [],
     body,
-    created_at: new Date(Date.now() - 1200000).toISOString(),
+    created_at: new Date(Date.now() - (i + 1) * 900000).toISOString(),
     comment_count: comments.length,
     reactions: [{ emoji: '👍', count: 3, mine: false }, { emoji: '❤️', count: 1, mine: false }],
   }));

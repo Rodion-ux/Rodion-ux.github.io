@@ -10,8 +10,8 @@
   <script>
     window.addEventListener("error", function (e) {
       var t = e && e.target;
-      if (t && (t.tagName === "SCRIPT" || t.tagName === "LINK") && !sessionStorage.getItem("ch_cb23")) {
-        sessionStorage.setItem("ch_cb23", "1");
+      if (t && (t.tagName === "SCRIPT" || t.tagName === "LINK") && !sessionStorage.getItem("ch_cb24")) {
+        sessionStorage.setItem("ch_cb24", "1");
         var u = new URL(location.href);
         u.searchParams.set("_cb", String(Date.now()));
         location.replace(u.toString());
@@ -19,9 +19,10 @@
     }, true);
   </script>
   <link rel="stylesheet" href="/build/assets/app-D7arNhg1.css">
-  <link rel="stylesheet" href="/v23-polish.css?v=23">
-  <script src="/mock-api.js?v=23"></script>
-  <script src="/tma-sdk-v23.js?v=23"></script>
+  <link rel="stylesheet" href="/v24-polish.css?v=24">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="/mock-api.js?v=24"></script>
+  <script src="/tma-sdk-v24.js?v=24"></script>
   <script type="module" src="/build/assets/app-C2AFDwE5.js"></script>
 </head>
 <body>

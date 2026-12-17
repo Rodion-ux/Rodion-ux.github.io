@@ -1,0 +1,1118 @@
+/* v23 cumulative polish (includes v22 + CleanShot 2026-12-17 at 10.51.55 fixes & full disclosure/hover/preview system audit) */
+html, body {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+/* 1. Updated hover & card-elevation tokens (light + dark + all 4 palettes) */
+:root {
+  --kit-surface-hover: #dfe6f1;
+  --kit-shadow-card-hover: 0 10px 26px -6px #0f172a1f, 0 3px 10px -2px #0f172a12;
+}
+:root:has(.auth-shared-entry:not(.community-branding), .admission-entry-shell:not(.community-branding), .club-workspace-shell:not(.community-branding), #app > .management-shell) {
+  --kit-surface-hover: #dfe6f1;
+}
+:root[data-theme="dark"]:has(#app:empty, #app > .participant-shell, #app > .management-shell) {
+  --kit-surface-hover: #2c3c55;
+  --kit-shadow-card-hover: 0 12px 30px -6px #0000008a, 0 3px 12px -2px #00000059;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):has(#app:empty, #app > .participant-shell, #app > .management-shell) {
+    --kit-surface-hover: #2c3c55;
+    --kit-shadow-card-hover: 0 12px 30px -6px #0000008a, 0 3px 12px -2px #00000059;
+  }
+}
+:is(.management-author, .participant-shell, .admission-entry-shell):not(.community-branding) {
+  --kit-cta-bg-hover: color-mix(in srgb, var(--kit-brand-solid) 84%, #ffffff) !important;
+  --kit-cta-shadow-hover: 0 8px 20px -4px color-mix(in srgb, var(--kit-brand-solid) 46%, transparent) !important;
+  --kit-cta-shadow-active: inset 0 1px 3px #00000029 !important;
+}
+
+/* 2. Crisp pointer :hover feedback on ALL Design System buttons (zero translateY layout jump) */
+.kit-action {
+  transition: background-color .16s ease, background .16s ease, box-shadow .18s ease, border-color .16s ease, color .16s ease, transform .14s cubic-bezier(.22, 1, .36, 1);
+}
+@media (hover: hover) {
+  .kit-action--secondary:not(:disabled):not([aria-disabled='true']):hover,
+  .kit-action--light:not(:disabled):not([aria-disabled='true']):hover,
+  .kit-action--outlined:not(:disabled):not([aria-disabled='true']):hover,
+  .participant-shell .kit-action--secondary:not(:disabled):not([aria-disabled='true']):hover,
+  .management-shell .kit-action--secondary:not(:disabled):not([aria-disabled='true']):hover,
+  .management-shell .kit-action--light:not(:disabled):not([aria-disabled='true']):hover,
+  .management-shell .kit-action--outlined:not(:disabled):not([aria-disabled='true']):hover,
+  .activation-result-primary:hover,
+  .activation-result-home:hover {
+    background: var(--kit-surface-hover) !important;
+    color: var(--kit-ink) !important;
+  }
+  .ui-button.kit-action--filled:enabled:hover,
+  .participant-shell:not(.community-branding) .kit-action--filled:not(:disabled):hover,
+  .participant-shell:not(.community-branding) .kit-action--orange:not(:disabled):hover,
+  .management-shell:not(.community-branding) .kit-action--filled:not(:disabled):hover,
+  .management-shell:not(.community-branding) .kit-action--orange:not(:disabled):hover,
+  .club-workspace-shell:not(.community-branding) .goal-home[data-goal-home] .goal-home-actions .kit-action:first-child:hover {
+    background: var(--kit-cta-bg-hover) !important;
+    color: var(--kit-on-filled) !important;
+    box-shadow: var(--kit-cta-shadow-hover) !important;
+  }
+  .club-workspace-shell:not(.community-branding) .goal-home[data-goal-home=none] .goal-home-hero .goal-home-actions .kit-action:first-child:hover {
+    background: var(--kit-surface-hover) !important;
+    color: var(--kit-ink) !important;
+    box-shadow: none !important;
+  }
+  .kit-action--danger-outline:not(:disabled):hover,
+  .kit-action--danger-text:not(:disabled):hover {
+    background: var(--kit-danger-hover) !important;
+    color: var(--kit-error-ink) !important;
+  }
+  .kit-action--destructive:not(:disabled):hover {
+    background: color-mix(in srgb, var(--kit-error-ink) 86%, #000) !important;
+  }
+}
+
+/* 3. Neutral soft elevation shadow hover on clickable entity & person cards (NO orange card hover!) */
+.management-shell .crm-members-surface .crm-list > .crm-person-row {
+  overflow: visible !important;
+  transition: box-shadow .18s ease !important;
+}
+.management-content .admin-crm.crm-members-surface .crm-person-select {
+  transition: box-shadow .18s ease, background-color .14s ease !important;
+}
+.crm-members-surface .crm-person-open {
+  transition: transform .16s ease, color .16s ease !important;
+}
+@media (hover: hover) {
+  .management-shell .crm-members-surface .crm-list > .crm-person-row:hover {
+    box-shadow: var(--kit-shadow-card-hover) !important;
+  }
+  .management-content .admin-crm.crm-members-surface .crm-person-select:hover {
+    background: var(--kit-light) !important;
+    box-shadow: none !important;
+  }
+  .management-content .admin-crm.crm-members-surface .crm-person-select:hover .crm-person-open {
+    color: var(--kit-ink) !important;
+    transform: translateX(2px);
+  }
+  .management-shell .author-events .event-card-link:hover,
+  .management-content .author-events-offers-mobile .event-list > button.event-card-link:hover,
+  .management-shell .author-events .author-event-row:hover,
+  .author-event-row:hover,
+  .management-shell .author-chooser-card:has(.author-chooser-row:hover),
+  .management-shell .author-offers :is(.offer-card, .offer-lead-card):hover,
+  .management-shell .people-cohorts .people-compact-row:hover,
+  .management-shell .admin-knowledge :is(.knowledge-library-card, .curriculum-period-card):hover,
+  .knowledge-screen .knowledge-library-item:hover,
+  .author-curriculum .curriculum-period-card:hover,
+  .club-workspace-shell .member-directory-card:hover,
+  .club-workspace-shell .networking-recommendation-list .profiles-ai-card:hover,
+  .club-workspace-shell .networking-mutual-card:hover {
+    background: var(--kit-light) !important;
+    border-color: transparent !important;
+    box-shadow: var(--kit-shadow-card-hover) !important;
+  }
+  .knowledge-screen .knowledge-library-item:hover .knowledge-library-card {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .knowledge-library-card:hover .knowledge-card-chevron {
+    color: var(--kit-ink) !important;
+    transform: translateX(2px);
+  }
+  .management-shell.management-author-surface .author-welcome-editor .welcome-step-button:hover {
+    background: var(--kit-surface-hover) !important;
+  }
+  .management-author-desktop .management-content :is(
+    .offer-lead-link,
+    .knowledge-library-card,
+    .author-curriculum .curriculum-period-card,
+    .people-cohorts .cohort-rows .cohort-open,
+    .admin-crm .crm-secondary-list .crm-person-select,
+    .author-event-workflows .author-event-rows .author-event-row,
+    .admin-events .event-list-workspace .event-list > button.event-card-link
+  ):hover {
+    background: var(--cabinet-desktop-surface) !important;
+    box-shadow: var(--kit-shadow-card-hover) !important;
+  }
+}
+
+/* 4. Redesigned «Предпросмотр главной» (AuthorHome & Welcome preview chrome + participant surface) */
+.management-shell.welcome-fullscreen > .management-header,
+.management-shell.welcome-fullscreen > .management-bottom,
+.management-shell.welcome-fullscreen .management-footer,
+.management-shell.welcome-fullscreen .shell-more {
+  display: none !important;
+}
+.management-shell.welcome-fullscreen .management-content {
+  padding: 0 !important;
+  background: var(--kit-section-canvas) !important;
+}
+.welcome-preview-shell {
+  min-height: 100dvh;
+  padding: 0 !important;
+  background: var(--kit-section-canvas) !important;
+}
+.welcome-preview-shell .dashboard-activation-home {
+  inline-size: 100% !important;
+  max-inline-size: none !important;
+  margin-inline: 0 !important;
+}
+.welcome-preview-shell > .welcome-preview-return {
+  display: none !important;
+}
+.welcome-preview-shell > .welcome-preview-toolbar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 20;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: nowrap !important;
+  gap: 10px !important;
+  padding: 10px 16px !important;
+  background: var(--kit-nav-glass) !important;
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--kit-divider) !important;
+}
+.welcome-preview-shell .welcome-preview-label {
+  display: grid !important;
+  gap: 2px !important;
+  min-width: 0;
+}
+.welcome-preview-shell .welcome-preview-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  font: var(--kit-type-action);
+  color: var(--kit-ink);
+}
+.welcome-preview-shell .welcome-preview-badge svg {
+  flex: none;
+  color: var(--kit-accent);
+}
+.welcome-preview-shell .welcome-preview-label > span:last-child {
+  font: var(--kit-type-meta);
+  color: var(--kit-muted);
+}
+.welcome-preview-shell .welcome-preview-actions {
+  display: flex !important;
+  width: auto !important;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.welcome-preview-shell .welcome-preview-actions .kit-action {
+  width: auto !important;
+  min-height: 40px !important;
+  min-block-size: 40px !important;
+  padding: 8px 14px !important;
+  white-space: nowrap !important;
+}
+.welcome-preview-shell > .welcome-preview-sample-card,
+.welcome-preview-shell > .welcome-preview-sample {
+  margin: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  padding: 10px 16px !important;
+  background: var(--kit-light) !important;
+  border-bottom: 1px solid var(--kit-divider) !important;
+  box-sizing: border-box !important;
+  --kit-field-bg: var(--kit-secondary);
+}
+.welcome-preview-shell .welcome-preview-sample label {
+  font: var(--kit-type-meta) !important;
+  color: var(--kit-muted) !important;
+}
+.welcome-preview-shell .welcome-preview-canvas {
+  min-height: 0;
+  padding-bottom: 32px;
+  background: var(--kit-section-canvas) !important;
+}
+.welcome-preview-shell .welcome-preview-masthead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--kit-masthead);
+  color: var(--kit-masthead-ink);
+  border-bottom: 1px solid var(--kit-divider);
+}
+.welcome-preview-shell:not(.community-branding):has(.goal-home[data-goal-home='none']) .welcome-preview-masthead,
+.welcome-preview-shell:not(.community-branding) .welcome-preview-canvas:has(.goal-home[data-goal-home='none']) > .welcome-preview-masthead {
+  background: var(--kit-home-top) !important;
+  border-bottom: 0 !important;
+}
+.welcome-preview-shell .welcome-preview-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--kit-radius-round);
+  overflow: hidden;
+  background: var(--kit-masthead-mark);
+  border: 1px solid var(--kit-masthead-mark-border);
+}
+.welcome-preview-shell .welcome-preview-mark.is-brand {
+  width: 38px;
+  height: 38px;
+  background: transparent;
+  border: 0;
+  overflow: visible;
+}
+.welcome-preview-shell .welcome-preview-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.welcome-preview-shell .welcome-preview-mark.is-brand img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+.welcome-preview-shell .welcome-preview-identity {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.welcome-preview-shell .welcome-preview-identity strong {
+  font: var(--kit-type-meeting);
+  color: var(--kit-masthead-ink);
+}
+.welcome-preview-shell .welcome-preview-identity small {
+  font: var(--kit-type-meta);
+  color: var(--kit-masthead-muted);
+}
+.welcome-preview-shell .welcome-preview-notice,
+.welcome-preview-shell > .kit-notice {
+  margin: 10px 16px 0 !important;
+}
+.welcome-preview-shell.club-workspace-shell {
+  padding-bottom: 32px !important;
+}
+
+/* 5. All Disclosures (<details> / <KitDisclosure>) alignment, padding & facts layout */
+@media (max-width: 760px) {
+  .management-shell .kit-disclosure.kit-disclosure--sheet,
+  .management-shell .author-preparation-details.kit-disclosure,
+  .management-shell .author-events-offers-mobile .roster-tools.kit-disclosure,
+  .management-shell .admin-analytics .analytics-period.kit-disclosure,
+  .management-shell .author-offers details.offer-editor-card.kit-disclosure {
+    margin: 0 !important;
+    padding: 0 16px !important;
+    border: 0 !important;
+    border-radius: var(--kit-radius-sheet) !important;
+    background: var(--kit-light) !important;
+  }
+  .management-shell :is(
+    .kit-disclosure.kit-disclosure--sheet,
+    .author-preparation-details.kit-disclosure,
+    .author-events-offers-mobile .roster-tools.kit-disclosure,
+    .admin-analytics .analytics-period.kit-disclosure,
+    .author-offers details.offer-editor-card.kit-disclosure
+  )[open] {
+    padding-bottom: 16px !important;
+  }
+  .management-shell :is(
+    .kit-disclosure.kit-disclosure--sheet,
+    .author-preparation-details.kit-disclosure,
+    .author-events-offers-mobile .roster-tools.kit-disclosure,
+    .admin-analytics .analytics-period.kit-disclosure,
+    .author-offers details.offer-editor-card.kit-disclosure
+  ) > summary {
+    padding: 14px 0 !important;
+    margin: 0 !important;
+    min-height: 52px !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    font: var(--kit-type-card) !important;
+    color: var(--kit-ink) !important;
+  }
+  .management-shell :is(
+    .kit-disclosure.kit-disclosure--sheet,
+    .author-preparation-details.kit-disclosure,
+    .author-events-offers-mobile .roster-tools.kit-disclosure,
+    .admin-analytics .analytics-period.kit-disclosure,
+    .author-offers details.offer-editor-card.kit-disclosure
+  )[open] > summary {
+    max-width: none !important;
+    margin-inline: -16px !important;
+    padding-inline: 16px !important;
+    margin-bottom: 14px !important;
+    border-bottom: 1px solid var(--kit-divider) !important;
+  }
+
+  /* Inline disclosures inside white cards */
+  .management-shell :is(
+    .kit-card,
+    .analytics-section,
+    .access-conditions-card,
+    .author-event-detail,
+    .curriculum-form-card,
+    .cohort-settings,
+    .crm-value,
+    .feed-moderation-group,
+    .knowledge-editor,
+    .offer-leads-heading,
+    .event-form-group
+  ) .kit-disclosure:not(.kit-disclosure--sheet):not(.emoji-picker-disclosure):not(.content-workspace-filter) {
+    margin: 0 !important;
+    padding: 0 14px !important;
+    border-radius: var(--kit-radius-card) !important;
+    background: var(--kit-subtle) !important;
+  }
+  .management-shell :is(
+    .kit-card,
+    .analytics-section,
+    .access-conditions-card,
+    .author-event-detail,
+    .curriculum-form-card,
+    .cohort-settings,
+    .crm-value,
+    .feed-moderation-group,
+    .knowledge-editor,
+    .offer-leads-heading,
+    .event-form-group
+  ) .kit-disclosure:not(.kit-disclosure--sheet):not(.emoji-picker-disclosure):not(.content-workspace-filter) > summary {
+    padding: 10px 0 !important;
+    margin: 0 !important;
+    min-height: 44px !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    font: var(--kit-type-action) !important;
+    color: var(--kit-ink) !important;
+  }
+  .management-shell :is(
+    .kit-card,
+    .analytics-section,
+    .access-conditions-card,
+    .author-event-detail,
+    .curriculum-form-card,
+    .cohort-settings,
+    .crm-value,
+    .feed-moderation-group,
+    .knowledge-editor,
+    .offer-leads-heading,
+    .event-form-group
+  ) .kit-disclosure:not(.kit-disclosure--sheet):not(.emoji-picker-disclosure):not(.content-workspace-filter)[open] {
+    padding-bottom: 14px !important;
+  }
+  .management-shell :is(
+    .kit-card,
+    .analytics-section,
+    .access-conditions-card,
+    .author-event-detail,
+    .curriculum-form-card,
+    .cohort-settings,
+    .crm-value,
+    .feed-moderation-group,
+    .knowledge-editor,
+    .offer-leads-heading,
+    .event-form-group
+  ) .kit-disclosure:not(.kit-disclosure--sheet):not(.emoji-picker-disclosure):not(.content-workspace-filter)[open] > summary {
+    margin-bottom: 10px !important;
+    border-bottom: 1px solid var(--kit-divider) !important;
+  }
+
+  /* AuthorCommunities card footer disclosure */
+  .management-shell .author-chooser-footer .author-chooser-extra.kit-disclosure {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+  }
+  .management-shell .author-chooser-footer .author-chooser-extra.kit-disclosure > summary {
+    padding: 10px 0 !important;
+    min-height: 44px !important;
+    background: transparent !important;
+    font: var(--kit-type-action) !important;
+  }
+  .management-shell .author-chooser-footer .author-chooser-extra.kit-disclosure[open] {
+    padding-bottom: 12px !important;
+  }
+
+  /* Preparation saved facts & legal document versions */
+  .management-author-surface .author-preparation-details > section {
+    display: grid !important;
+    gap: 14px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+  }
+  .management-author-surface .author-preparation-details :is(h2, h3) {
+    margin: 0 !important;
+    font: var(--kit-type-card) !important;
+    color: var(--kit-ink) !important;
+  }
+  .management-author-surface .author-preparation-details .facts {
+    display: grid !important;
+    margin: 0 !important;
+  }
+  .management-author-surface .author-preparation-details .facts > div {
+    display: grid !important;
+    gap: 4px !important;
+    margin-inline: -16px !important;
+    padding: 10px 16px !important;
+    border-bottom: 1px solid var(--kit-divider) !important;
+  }
+  .management-author-surface .author-preparation-details .facts > div:first-child {
+    padding-top: 2px !important;
+  }
+  .management-author-surface .author-preparation-details .facts > div:last-child {
+    padding-bottom: 2px !important;
+    border-bottom: 0 !important;
+  }
+  .management-author-surface .author-preparation-details .facts dt {
+    font: var(--kit-type-meta) !important;
+    color: var(--kit-muted) !important;
+  }
+  .management-author-surface .author-preparation-details .facts dd {
+    margin: 0 !important;
+    font: var(--kit-type-copy-small) !important;
+    color: var(--kit-ink) !important;
+  }
+  .management-author-surface .author-preparation-details ul {
+    display: grid !important;
+    gap: 8px !important;
+    list-style: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .management-author-surface .author-preparation-details ul > li {
+    display: flex !important;
+    align-items: center !important;
+    padding: 10px 12px !important;
+    border-radius: var(--kit-radius-control) !important;
+    background: var(--kit-subtle) !important;
+    font: var(--kit-type-copy-small) !important;
+    color: var(--kit-ink) !important;
+  }
+  .management-author-surface .author-preparation-details .kit-field-hint {
+    margin: 0 !important;
+  }
+  .management-author-surface .author-preparation-details > section > a {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    min-height: 44px !important;
+    padding: 8px 16px !important;
+    border-radius: var(--kit-radius-control) !important;
+    background: var(--kit-secondary) !important;
+    color: var(--kit-ink) !important;
+    font: var(--kit-type-action) !important;
+    text-decoration: none !important;
+  }
+}
+
+/* ── Retained v22 rules ── */
+.kit-notice.kit-notice--empty {
+  margin: 0 !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+[tabindex='-1']:is(h1, h2, h3, h4, header, section, article, main, div):is(:focus, :focus-visible),
+.kit-section-nav button:focus,
+.payment-tabs button:focus,
+.participant-bottom-nav :is(a, button):focus,
+.management-bottom-nav :is(a, button):focus,
+.rsvp-choices .kit-action:focus:not(:focus-visible),
+.event-checkout-screen :is(summary, button):focus:not(:focus-visible),
+.events-registration-dialog :is(button, a):focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.auth-reauth-dialog::backdrop,
+.networking-match-sheet::backdrop,
+.events-registration-dialog::backdrop,
+.event-checkout-screen::backdrop,
+.profile-identity-dialog::backdrop,
+.opened-offer-dialog::backdrop {
+  background: var(--kit-overlay-backdrop) !important;
+}
+
+.activation-result {
+  display: grid !important;
+  gap: 12px !important;
+  margin-inline: 0 !important;
+  padding-block-start: 0 !important;
+  background: transparent !important;
+}
+.activation-result-hero,
+.activation-result-hero[data-size="compact"] {
+  display: grid !important;
+  gap: 8px !important;
+  min-block-size: 0 !important;
+  padding: 20px 16px !important;
+  border-radius: var(--kit-section-radius) !important;
+  background:
+    radial-gradient(120% 100% at 0% 0%, var(--kit-accent-surface), transparent 65%),
+    var(--kit-light) !important;
+  color: var(--kit-ink) !important;
+}
+.activation-result-hero svg {
+  width: 40px !important;
+  height: 40px !important;
+  margin-bottom: 4px !important;
+}
+.activation-result .activation-result-hero h1 {
+  margin: 0 !important;
+  color: var(--kit-ink) !important;
+  font: var(--kit-type-section) !important;
+}
+.activation-result .activation-result-hero p {
+  margin: 0 !important;
+  min-height: 0 !important;
+  color: var(--kit-muted) !important;
+  font: var(--kit-type-copy-small) !important;
+}
+.activation-result-details {
+  display: grid !important;
+  gap: 14px !important;
+  padding: 16px !important;
+  border-radius: var(--kit-section-radius) !important;
+  background: var(--kit-light) !important;
+}
+.activation-result-details h2 {
+  font: var(--kit-type-section) !important;
+}
+.activation-result-details > p:last-of-type {
+  border-top: 1px solid var(--kit-divider) !important;
+  padding-top: 12px !important;
+  color: var(--kit-muted) !important;
+  font: var(--kit-type-copy-small) !important;
+}
+.activation-result-primary,
+.activation-result-home {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 44px !important;
+  padding: 10px 16px !important;
+  border-radius: var(--kit-radius-control) !important;
+  background: var(--kit-secondary) !important;
+  color: var(--kit-ink) !important;
+  font: var(--kit-type-action) !important;
+  text-decoration: none !important;
+}
+
+.events-registration-dialog {
+  box-sizing: border-box !important;
+  border: 0 !important;
+  border-radius: var(--kit-radius-sheet) !important;
+  background: var(--kit-light) !important;
+  color: var(--kit-ink) !important;
+  padding: 20px !important;
+}
+.events-registration-dialog h2 { margin: 0 0 10px !important; font: var(--kit-type-section) !important; }
+.events-registration-dialog p { margin: 0 0 8px !important; }
+.events-registration-dialog time { display: block !important; margin-bottom: 10px !important; color: var(--kit-muted) !important; font: var(--kit-type-copy-small) !important; }
+.event-checkout-screen .payment-document-disclosure > summary {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  list-style: none !important;
+  padding: 8px 12px !important;
+  border-radius: var(--kit-radius-small) !important;
+  background: var(--kit-secondary) !important;
+  color: var(--kit-accent) !important;
+  font: var(--kit-type-action) !important;
+  text-decoration: none !important;
+}
+.event-checkout-screen .payment-document-disclosure > summary::-webkit-details-marker { display: none !important; }
+.event-checkout-screen .payment-document-disclosure > summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border: solid currentColor;
+  border-width: 0 1.75px 1.75px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+.event-checkout-screen .payment-document-disclosure[open] > summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.account-notifications .notification-settings-main > :is(.notification-delivery, .notification-communities, .notification-rules) {
+  border-radius: var(--kit-section-radius);
+}
+.notification-section-stack {
+  background: transparent !important;
+  border-radius: 0 !important;
+  gap: 10px !important;
+}
+.notification-section-stack .notification-task-nav { padding: 4px 12px 0 16px !important; }
+.notification-section-stack .notification-task-nav h2 { font: var(--kit-type-section) !important; color: var(--kit-ink) !important; }
+.notification-section-stack .account-notifications { background: transparent !important; padding: 0 !important; }
+.notification-rules:not([open]) > summary::before {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--kit-radius-round);
+  background: var(--kit-accent-surface);
+  color: var(--kit-accent) !important;
+  font: var(--kit-type-badge);
+}
+.participant-author-screen .offer-author-avatar,
+.participant-author-screen .offer-screen-section {
+  border: 0 !important;
+}
+
+@media (max-width: 760px) {
+  .events-registration-dialog {
+    inset: auto 0 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    max-width: 100% !important;
+    max-height: calc(100dvh - 16px) !important;
+    margin: 0 !important;
+    border-radius: var(--kit-radius-sheet) var(--kit-radius-sheet) 0 0 !important;
+    padding: 20px 16px calc(24px + max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px))) !important;
+  }
+  .events-registration-dialog .events-registration-actions {
+    margin-top: 16px !important;
+    padding-bottom: 0 !important;
+  }
+
+  .payment-funnel { --payment-inset: 1rem !important; }
+  .payment-funnel > .payment-community {
+    padding: 10px 16px !important;
+    --kit-field-bg: var(--kit-secondary);
+  }
+  .payment-funnel > [role='tabpanel'],
+  .payment-funnel > .payment-refund-view {
+    display: grid !important;
+    gap: var(--kit-section-gap) !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .payment-funnel > .payment-refund-view > .payment-back {
+    margin: 0 16px !important;
+  }
+  .payment-funnel > .payment-refund-view > h1 {
+    margin: 0 !important;
+    padding: 0 16px !important;
+    font: var(--kit-type-section) !important;
+  }
+  .payment-funnel > [role='tabpanel'] > .payment-main-rail > .payment-offer-group {
+    display: grid !important;
+    gap: 12px !important;
+    padding: 16px !important;
+    border-radius: var(--kit-section-radius) !important;
+    background: var(--kit-light) !important;
+  }
+  .payment-funnel > [role='tabpanel'] > .payment-main-rail > .payment-offer-group > * { margin: 0 !important; }
+  .payment-funnel > [role='tabpanel'] > .payment-main-rail > .payment-offer-group > article.payment-purchase {
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+  .payment-funnel :is(.payment-subscription-context, .payment-history-row, .payment-refund-context) {
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: var(--kit-section-radius) !important;
+    background: var(--kit-light) !important;
+  }
+  .payment-funnel .payment-history-details,
+  .payment-funnel .payment-refund-reason {
+    margin: 0 .75rem .75rem !important;
+    padding: .875rem !important;
+    border: 0 !important;
+    border-radius: var(--kit-radius-small) !important;
+    background: var(--kit-secondary) !important;
+  }
+  .payment-funnel .payment-refund-view > form {
+    padding: 16px !important;
+    border: 0 !important;
+    border-radius: var(--kit-section-radius) !important;
+    background: var(--kit-light) !important;
+    --kit-field-bg: var(--kit-secondary);
+  }
+
+  .participant-mobile-kit:has(:is(.auth-switch-account, .notification-section-stack)) {
+    background: var(--kit-section-canvas);
+  }
+  .participant-mobile-kit:has(:is(.auth-switch-account, .notification-section-stack)) > .workspace {
+    background: var(--kit-section-canvas);
+    padding-inline: 0 !important;
+  }
+  .participant-request-results header > p:not(.eyebrow) {
+    color: var(--kit-muted) !important;
+    font: var(--kit-type-copy-small) !important;
+    font-weight: var(--kit-weight-regular) !important;
+  }
+  .participant-request-results {
+    padding-bottom: calc(96px + max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px))) !important;
+  }
+
+  .management-shell .cohort-close-row { padding-inline: 16px !important; }
+  .management-shell .cohort-members-panel { display: grid !important; gap: 10px !important; }
+  .management-shell .cohort-members-panel > .kit-filter-group { padding: 12px 16px 0 !important; margin: 0 !important; }
+  .management-shell .cohort-members-panel > .cohort-note { padding-inline: 16px !important; margin: 0 !important; color: var(--kit-muted) !important; font: var(--kit-type-copy-small) !important; }
+  .management-shell .cohort-members-panel > .cohort-member-search {
+    display: grid !important;
+    gap: 10px !important;
+    margin: 0 !important;
+    padding: 16px !important;
+    border-radius: var(--kit-section-radius) !important;
+    background: var(--kit-light) !important;
+  }
+  .management-shell .cohort-member-rows { display: grid !important; gap: 8px !important; list-style: none !important; margin: 0 !important; padding: 0 !important; }
+  .management-shell .cohort-member-rows > li {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    padding: 14px 16px !important;
+    border: 0 !important;
+    border-radius: var(--kit-section-radius) !important;
+    background: var(--kit-light) !important;
+  }
+  .management-shell .author-curriculum > .kit-form-field {
+    margin: 0 0 10px !important;
+    padding: 14px 16px !important;
+    border-radius: var(--kit-section-radius) !important;
+    background: var(--kit-light) !important;
+  }
+  .management-shell :is(.event-month-toolbar h2, .curriculum-period-meta time) {
+    text-transform: none !important;
+  }
+  .management-shell .access-history .admission-list > li {
+    display: grid !important;
+    gap: 10px !important;
+    padding: 14px 16px !important;
+    border: 1px solid var(--kit-divider) !important;
+    border-radius: var(--kit-radius) !important;
+    background: var(--kit-light) !important;
+  }
+  .management-shell .access-history .admission-list > li .kit-form-actions {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)) !important;
+    gap: 8px !important;
+  }
+}
+
+
+/* ==========================================================================
+   v24 UX & UI Recomposition + Tier-1 Flow Polish
+   ========================================================================== */
+
+/* 1. Club context bottom navbar on /admin/finance?community_id=:id */
+.management-shell[data-v24-club-finance] > .management-bottom:not(.v24-club-finance-bottom) {
+  display: none !important;
+}
+
+/* 2. Smart compact «Подготовка и условия входа» when club is already launched */
+@media (max-width: 760px) {
+  .author-home-a02 .author-home-preparation.v24-prep-launched {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: center !important;
+    gap: 8px 10px !important;
+    padding: 16px !important;
+  }
+  .author-home-a02 .author-home-preparation.v24-prep-launched > h2 {
+    margin: 0 !important;
+    grid-column: 1 !important;
+  }
+  .author-home-a02 .author-home-preparation.v24-prep-launched > .v24-launched-pill {
+    grid-column: 2 !important;
+    justify-self: end !important;
+  }
+  .author-home-a02 .author-home-preparation.v24-prep-launched > .author-home-preparation-status {
+    grid-column: 1 / -1 !important;
+    margin: 0 0 4px !important;
+  }
+  .author-home-a02 .author-home-preparation-status p + p::before {
+    content: '· ' !important;
+    color: var(--kit-muted) !important;
+  }
+  .author-home-a02 .author-home-preparation.v24-prep-launched > a.kit-action {
+    grid-column: 1 !important;
+    margin: 0 !important;
+  }
+  .author-home-a02 .author-home-preparation.v24-prep-launched > button.kit-action {
+    grid-column: 2 !important;
+    margin: 0 !important;
+  }
+  .author-home-a02 .author-home-preparation.v24-prep-launched {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .author-home-a02 .author-home-preparation.v24-prep-launched > h2 {
+    grid-column: 1 !important;
+  }
+}
+@media (max-width: 359px) {
+  .author-home-a02 .author-home-preparation.v24-prep-launched > a.kit-action,
+  .author-home-a02 .author-home-preparation.v24-prep-launched > button.kit-action {
+    grid-column: 1 / -1 !important;
+  }
+}
+
+/* 3. Compact Author Bar on Participant Event Detail */
+.club-workspace-shell .participant-peer-pass-through:has(.v13-event-detail) > .events-author-navigation {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) !important;
+  align-items: center !important;
+  gap: 10px 8px !important;
+  padding: 14px 16px !important;
+  border-radius: var(--kit-radius-sheet) !important;
+  background: var(--kit-light) !important;
+}
+.club-workspace-shell .participant-peer-pass-through:has(.v13-event-detail) > .events-author-navigation > .events-section-kicker {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 4px 10px !important;
+  border-radius: var(--kit-radius-pill) !important;
+  background: var(--kit-accent-surface) !important;
+  color: var(--kit-accent) !important;
+  font: var(--kit-type-badge) !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+.club-workspace-shell .participant-peer-pass-through:has(.v13-event-detail) > .events-author-navigation > h2 {
+  margin: 0 !important;
+  justify-self: end !important;
+  font: var(--kit-type-meta) !important;
+  color: var(--kit-muted) !important;
+}
+.club-workspace-shell .participant-peer-pass-through:has(.v13-event-detail) > .events-author-navigation > p:not(.events-section-kicker) {
+  display: none !important;
+}
+.club-workspace-shell .participant-peer-pass-through:has(.v13-event-detail) > .events-author-navigation > .profile-actions {
+  grid-column: 1 / -1 !important;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  margin: 0 !important;
+}
+@media (max-width: 359px) {
+  .club-workspace-shell .participant-peer-pass-through:has(.v13-event-detail) > .events-author-navigation > .profile-actions {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+.club-workspace-shell .participant-peer-pass-through:has(.v13-event-detail) > .events-author-navigation > .profile-actions > a.kit-action--filled {
+  background: var(--kit-secondary) !important;
+  color: var(--kit-ink) !important;
+  box-shadow: none !important;
+}
+@media (hover: hover) {
+  .club-workspace-shell .participant-peer-pass-through:has(.v13-event-detail) > .events-author-navigation > .profile-actions > a.kit-action--filled:hover {
+    background: var(--kit-surface-hover) !important;
+  }
+}
+
+/* 4. Feed Own-Request -> Request Results loop CTA */
+.feed-request-outcome-cta {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: var(--kit-radius-control);
+  background: var(--kit-subtle);
+}
+.feed-request-outcome-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: var(--kit-type-copy-small);
+  color: var(--kit-ink);
+}
+.feed-request-outcome-copy svg {
+  flex: none;
+  color: var(--kit-accent);
+}
+.feed-request-outcome-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: var(--kit-type-badge);
+  color: var(--kit-accent);
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .feed-request-outcome-link:hover {
+    text-decoration: underline;
+  }
+}
+
+/* 5. Storefront & Welcome clear Draft vs Published status cards */
+@media (max-width: 760px) {
+  .management-shell.management-author-surface .storefront-editor .storefront-editor-overview {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px !important;
+  }
+  .management-shell.management-author-surface .storefront-editor .storefront-editor-overview > .v24-sf-status-pill {
+    width: fit-content !important;
+  }
+  .management-shell.management-author-surface .storefront-editor .storefront-editor-overview > .kit-notice {
+    padding: 10px 12px !important;
+    border-radius: var(--kit-radius-control) !important;
+    background: var(--kit-subtle) !important;
+    border: 0 !important;
+  }
+  .management-shell.management-author-surface .author-welcome-editor .welcome-identity {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    padding: 16px !important;
+    border-radius: var(--kit-radius-sheet) !important;
+    background: var(--kit-light) !important;
+  }
+  .management-shell.management-author-surface .author-welcome-editor .welcome-identity > .welcome-badge {
+    width: fit-content !important;
+    padding: 5px 11px !important;
+    border-radius: var(--kit-radius-pill) !important;
+    background: var(--kit-subtle) !important;
+    color: var(--kit-muted) !important;
+  }
+  .management-shell.management-author-surface .author-welcome-editor .welcome-identity[data-v24-state="dirty"] > .welcome-badge {
+    background: var(--kit-warning-surface) !important;
+    color: var(--kit-warning-ink) !important;
+  }
+  .management-shell.management-author-surface .author-welcome-editor .welcome-status-copy {
+    flex: 1 0 100% !important;
+    margin: 0 !important;
+    font: var(--kit-type-copy-small) !important;
+    color: var(--kit-muted) !important;
+  }
+}
+
+/* 6. Access.tsx: non-competing «Сохранить настройки» button when mode is unchanged */
+.author-access-details > form > button[type="submit"][data-v24-clean-save="1"] {
+  background: var(--kit-secondary) !important;
+  color: var(--kit-ink) !important;
+  box-shadow: none !important;
+}
+@media (hover: hover) {
+  .author-access-details > form > button[type="submit"][data-v24-clean-save="1"]:hover:not(:disabled) {
+    background: var(--kit-surface-hover) !important;
+    color: var(--kit-ink) !important;
+    box-shadow: none !important;
+  }
+}
+
+/* 7. Analytics 2-up & 3-up KPI metric tiles */
+@media (max-width: 760px) {
+  .management-shell.management-author-surface .admin-analytics .analytics-activity > .analytics-section > dl.analytics-rows {
+    display: grid !important;
+    gap: 8px !important;
+  }
+  .management-shell.management-author-surface .admin-analytics .analytics-activity > .analytics-section:first-child > dl.analytics-rows {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .management-shell.management-author-surface .admin-analytics .analytics-activity > .analytics-section:nth-child(2) > dl.analytics-rows {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  @media (max-width: 374px) {
+    .management-shell.management-author-surface .admin-analytics .analytics-activity > .analytics-section:nth-child(2) > dl.analytics-rows {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+    .management-shell.management-author-surface .admin-analytics .analytics-activity > .analytics-section:nth-child(2) > dl.analytics-rows > div:last-child {
+      grid-column: 1 / -1 !important;
+    }
+  }
+  .management-shell.management-author-surface .admin-analytics .analytics-activity > .analytics-section > dl.analytics-rows > div {
+    display: flex !important;
+    flex-direction: column-reverse !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    margin: 0 !important;
+    padding: 14px 12px !important;
+    border: 0 !important;
+    border-radius: var(--kit-radius-card) !important;
+    background: var(--kit-subtle) !important;
+  }
+  .management-shell.management-author-surface .admin-analytics .analytics-activity > .analytics-section > dl.analytics-rows > div > dt {
+    margin: 0 !important;
+    font: var(--kit-type-meta) !important;
+    color: var(--kit-muted) !important;
+  }
+  .management-shell.management-author-surface .admin-analytics .analytics-activity > .analytics-section > dl.analytics-rows > div > dd {
+    margin: 0 !important;
+    font: var(--kit-type-heading) !important;
+    font-variant-numeric: tabular-nums !important;
+    color: var(--kit-ink) !important;
+  }
+}
+
+/* 8. CRM Member Card: Avatar + flush section tabs */
+.crm-member-identity.v24-crm-grid-identity {
+  display: grid !important;
+  grid-template-columns: 46px minmax(0, 1fr) !important;
+  column-gap: 12px !important;
+  row-gap: 2px !important;
+  align-items: center !important;
+}
+.crm-member-identity.v24-crm-grid-identity > .crm-member-avatar {
+  grid-row: 1 / span 2 !important;
+  grid-column: 1 !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 46px !important;
+  height: 46px !important;
+  border-radius: var(--kit-radius-control) !important;
+  background: var(--kit-accent-surface) !important;
+  color: var(--kit-accent) !important;
+  font: var(--kit-type-card) !important;
+}
+.crm-member-identity.v24-crm-grid-identity > :is(h1, strong) {
+  grid-column: 2 !important;
+  margin: 0 !important;
+}
+.crm-member-identity.v24-crm-grid-identity > .crm-member-email {
+  grid-column: 2 !important;
+  margin: 0 !important;
+}
+@media (max-width: 760px) {
+  .management-shell .crm-detail-surface .crm-member-card > nav {
+    padding-inline: 12px !important;
+    border-radius: 0 !important;
+  }
+}
+
+/* 9. PersonalHome (/app) mobile canvas & cards */
+@media (max-width: 760px) {
+  .participant-mobile-kit.personal-cabinet-shell > .workspace {
+    padding: 10px 0 calc(96px + max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px))) !important;
+    background: var(--kit-section-canvas) !important;
+  }
+  .participant-mobile-kit .personal-content {
+    gap: 10px !important;
+  }
+  .participant-mobile-kit .personal-invitation {
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: var(--kit-radius-sheet) !important;
+    background: var(--kit-light) !important;
+    box-shadow: none !important;
+  }
+  .participant-mobile-kit .personal-access-state {
+    gap: 8px !important;
+    padding: 18px 16px !important;
+    border: 0 !important;
+    border-radius: var(--kit-radius-sheet) !important;
+    background: var(--kit-light) !important;
+  }
+}
