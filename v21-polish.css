@@ -1,0 +1,54 @@
+.kit-notice.kit-notice--empty { margin: 0 !important; padding: 0 !important; min-height: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+[tabindex='-1']:is(h1, h2, h3, h4, header, section, article, main, div):is(:focus, :focus-visible) {
+  outline: none !important;
+  box-shadow: none !important;
+}
+.account-notifications .notification-settings-main > :is(.notification-delivery, .notification-communities, .notification-rules) {
+  border-radius: var(--kit-section-radius);
+}
+.notification-section-stack {
+  background: transparent !important;
+  border-radius: 0 !important;
+  gap: 10px !important;
+}
+.notification-section-stack .notification-task-nav {
+  padding: 4px 12px 0 16px !important;
+}
+.notification-section-stack .notification-task-nav h2 {
+  font: var(--kit-type-section) !important;
+  color: var(--kit-ink) !important;
+}
+.notification-section-stack .account-notifications {
+  background: transparent !important;
+  padding: 0 !important;
+}
+.notification-rules:not([open]) > summary::before {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--kit-radius-round);
+  background: var(--kit-accent-surface);
+  color: var(--kit-accent) !important;
+  font: var(--kit-type-badge);
+}
+@media (max-width: 760px) {
+  .payment-funnel > [role='tabpanel'] > .payment-main-rail > .payment-offer-group > article.payment-purchase {
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+  .participant-mobile-kit:has(:is(.auth-switch-account, .notification-section-stack)) {
+    background: var(--kit-section-canvas);
+  }
+  .participant-mobile-kit:has(:is(.auth-switch-account, .notification-section-stack)) > .workspace {
+    background: var(--kit-section-canvas);
+    padding-inline: 0 !important;
+  }
+  .management-shell .cohort-close-row {
+    padding-inline: 16px !important;
+  }
+}

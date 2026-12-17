@@ -6,9 +6,22 @@
   <meta name="csrf-token" content="synthetic">
   <meta name="robots" content="noindex, nofollow">
   <title>КлабХаб</title>
-  <link rel="stylesheet" href="/build/assets/app-4kjYKfpn.css">
-  <script src="/mock-api.js?v=20"></script>
-  <script type="module" src="/build/assets/app-6vZJqX9H.js"></script>
+  <link rel="icon" type="image/svg+xml" href="/build/assets/clubhub-flame-C_XH4Ts1.svg">
+  <script>
+    window.addEventListener("error", function (e) {
+      var t = e && e.target;
+      if (t && (t.tagName === "SCRIPT" || t.tagName === "LINK") && !sessionStorage.getItem("ch_cb21")) {
+        sessionStorage.setItem("ch_cb21", "1");
+        var u = new URL(location.href);
+        u.searchParams.set("_cb", String(Date.now()));
+        location.replace(u.toString());
+      }
+    }, true);
+  </script>
+  <link rel="stylesheet" href="/build/assets/app-D7arNhg1.css">
+  <link rel="stylesheet" href="/v21-polish.css?v=21">
+  <script src="/mock-api.js?v=21"></script>
+  <script type="module" src="/build/assets/app-C2AFDwE5.js"></script>
 </head>
 <body>
   <div id="app" data-development="false"></div>
