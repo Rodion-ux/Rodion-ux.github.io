@@ -125,7 +125,7 @@
     attachments: [],
     body,
     created_at: new Date(Date.now() - (i + 1) * 900000).toISOString(),
-    comment_count: comments.length,
+    comment_count: i === 0 ? comments.length : 0,
     reactions: [{ emoji: '👍', count: 3, mine: false }, { emoji: '❤️', count: 1, mine: false }],
   }));
   const eventObj = {
@@ -334,7 +334,7 @@
       if (sub === '/settings') return jsonResponse(aSettings);
       if (sub === '/analytics') return jsonResponse({
         admission_readiness: { platform_documents_ready: true, missing_platform_documents: [] },
-        launch: { positioning: true, branding: true, documents: cid === 1, access: true, publication: cid === 1, material: cid === 1, event: cid === 1 },
+        launch: { positioning: cid === 1, branding: cid === 1, documents: cid === 1, access: true, publication: cid === 1, material: cid === 1, event: cid === 1 },
         calculated_at: '2026-12-16T11:30:00Z', cutoff: '2026-12-16T11:30:00Z', stale: false,
         members: { total: cid === 1 ? 32 : 0, active7: cid === 1 ? 24 : 0 },
         weekly: { posts: 14, rsvp: 19, matches: 8 },
@@ -435,9 +435,16 @@
         return jsonResponse({ event: { ...eventObj, local_starts_at: '2027-01-18T18:00', location: null, audience: null, preparation: null, going_day_reminder: true, going_hour_reminder: true, maybe_day_reminder: false, ...body } });
       }
       if (sub === '/events/42/rsvps') {
-        const rows = [{ id: 1, user_id: 2, name: 'Дарья Смирнова', email: 'daria@example.test', status: 'going', attended_at: null, attendance_marked_at: null, attendance_marked_by: null, created_at: '2026-12-14T10:00:00Z', updated_at: '2026-12-14T10:00:00Z' }];
+        const myGoing = st.rsvp?.[42] === 'going';
+        const rows = [
+          { id: 1, user_id: 2, name: 'Дарья Смирнова', email: 'daria@example.test', status: 'going', attended_at: null, attendance_marked_at: null, attendance_marked_by: null, created_at: '2026-12-14T10:00:00Z', updated_at: '2026-12-14T10:00:00Z' },
+          { id: 2, user_id: 3, name: 'Иван Петров', email: 'ivan@example.test', status: 'going', attended_at: null, attendance_marked_at: null, attendance_marked_by: null, created_at: '2026-12-14T12:15:00Z', updated_at: '2026-12-14T12:15:00Z' },
+          { id: 3, user_id: 4, name: 'Анна Соколова', email: 'anna@example.test', status: 'going', attended_at: null, attendance_marked_at: null, attendance_marked_by: null, created_at: '2026-12-15T08:30:00Z', updated_at: '2026-12-15T08:30:00Z' },
+          { id: 4, user_id: 5, name: 'Максим Орлов', email: 'maxim@example.test', status: 'maybe', attended_at: null, attendance_marked_at: null, attendance_marked_by: null, created_at: '2026-12-15T14:10:00Z', updated_at: '2026-12-15T14:10:00Z' },
+          ...(myGoing ? [{ id: 5, user_id: user.id, name: user.name, email: user.email, status: 'going', attended_at: null, attendance_marked_at: null, attendance_marked_by: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }] : []),
+        ];
         const data = rows.filter(row => (!status || row.status === status) && matches(row.name, row.email));
-        return jsonResponse({ ...resultPage(data), event: eventObj, deleted_at: null, event_total: rows.length, going_count: 1, maybe_count: 0, attended_count: 0, next_ritual: null });
+        return jsonResponse({ ...resultPage(data), event: eventObj, deleted_at: null, event_total: 8 + (myGoing ? 1 : 0), going_count: 6 + (myGoing ? 1 : 0), maybe_count: 2, attended_count: 0, next_ritual: null });
       }
       if (sub === '/members' || sub === '/crm/members') {
         const rows = [{ user_id: 2, name: 'Дарья Смирнова', email: 'daria@example.test', status: 'active', membership_status: 'active', author_participation: false, removed: false, manual_granted: false, manual_revoked: false, access: true, subscription_status: 'active', activity7: 9, activity30: 28, last_action: 'feed_post_created', last_action_at: '2026-12-16T10:15:00Z', welcome_completed: true, checklist: [] }, { user_id: 3, name: 'Иван Петров', email: 'ivan@example.test', status: 'active', membership_status: 'active', author_participation: false, removed: false, manual_granted: true, manual_revoked: false, access: true, subscription_status: null, activity7: 5, activity30: 14, last_action: 'event_rsvp_changed', last_action_at: '2026-12-15T18:40:00Z', welcome_completed: true, checklist: [] }];
@@ -590,6 +597,19 @@
           hidden_posts: posts.filter(row => row.hidden).length, hidden_comments: 0,
         } });
       }
+      const feedRestrictionMatch = sub.match(/^\/feed\/members\/(\d+)\/restriction$/);
+      if (feedRestrictionMatch) {
+        const uid = Number(feedRestrictionMatch[1]);
+        const current = st.feedRestrictions?.[uid] || { blocked: false, reason: null };
+        if (method === 'PUT') {
+          const body = await readBody(init);
+          const next = { blocked: Boolean(body.blocked), reason: body.blocked ? (body.reason || null) : null };
+          st.feedRestrictions = { ...(st.feedRestrictions || {}), [uid]: next };
+          saveState(st);
+          return jsonResponse({ member: { ...next, can_change: uid !== user.id } });
+        }
+        return jsonResponse({ member: { ...current, can_change: uid !== user.id } });
+      }
       if (sub.match(/^\/feed\/\d+\/comments$/)) return jsonResponse(resultPage(comments));
       if (sub === '/profile-reports' || sub === '/feed/reports') return jsonResponse({ ...page, report_count: 0, pending_count: 0 });
       if (sub === '/materials/1/pricing' || /^\/materials\/\d+\/pricing$/.test(sub)) return jsonResponse({ editable: true, paid: false, tariff: null });
@@ -721,7 +741,7 @@
     if (commentMatch) {
       const pid = Number(commentMatch[1]);
       const cidNum = commentMatch[2] ? Number(commentMatch[2]) : null;
-      const baseComments = pid === 81 ? comments : [];
+      const baseComments = pid === 1 ? comments : [];
       const extraComments = st.commentsByPost?.[pid] || [];
       const allComments = [...baseComments, ...extraComments];
       if (method === 'POST') {
@@ -888,10 +908,12 @@
       return jsonResponse({ ok: true });
     }
     if (p.endsWith('/networking/matches')) {
-      const data = [{ id: 1, created_at: '2026-12-15T12:00:00Z', profile: participantMembers[0], telegram: 'daria_pm' },
+      const data = [
+        ...(st.choices?.[2] === 'like' ? [{ id: 1, created_at: new Date().toISOString(), profile: participantMembers[0], telegram: 'daria_pm' }] : []),
         ...incoming.filter(row => st.responses?.[row.id] === 'accept').map(row => ({
           id: row.id, profile: row.participant, created_at: new Date().toISOString(), telegram: null,
-        }))];
+        })),
+      ];
       return jsonResponse({ ...resultPage(data), incomingRequests: requests, incomingRequestCount: requests.length });
     }
     if (/\/networking\/matches\/\d+$/.test(p)) return jsonResponse({ match: { id: 1, profile: participantMembers[0] }, starter: 'Привет! Увидел в клубе твой опыт в B2B SaaS — буду рад обменяться инсайтами по активации.', telegram_url: 'https://t.me/daria_pm' });
@@ -968,9 +990,9 @@
       const profile = participantMembers.find(m => m.user_id === uid);
       const pending = requests.find(row => row.participant.user_id === uid);
       const accepted = incoming.find(row => row.participant.user_id === uid && st.responses?.[row.id] === 'accept');
-      const match = uid === 2 ? 1 : accepted?.id ?? null;
       const decision = st.choices?.[uid] ?? null;
-      return jsonResponse({ profile, networking: { decision, match_id: match, eligible: true, telegram_url: uid === 2 ? 'https://t.me/daria_pm' : null },
+      const match = (uid === 2 && decision === 'like') ? 1 : accepted?.id ?? null;
+      return jsonResponse({ profile, networking: { decision, match_id: match, eligible: true, telegram_url: match && uid === 2 ? 'https://t.me/daria_pm' : null },
         directRequestStatus: match ? 'matched' : pending ? 'incoming_pending' : decision === 'like' ? 'outgoing_pending' : 'available',
         directRequestId: pending?.id || null, directMatchId: match, comments: [] });
     }
