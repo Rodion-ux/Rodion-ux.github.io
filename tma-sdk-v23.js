@@ -1,6 +1,6 @@
 (function () {
-  var EYE_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
-  var BACK_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>';
+  var EYE_SVG = '<svg data-v23-injected="1" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var BACK_SVG = '<svg data-v23-injected="1" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>';
   var FLAME_SRC = '/build/assets/clubhub-flame-C_XH4Ts1.svg';
 
   function expandHex(v) {
@@ -29,9 +29,25 @@
     try { if (tg.setHeaderColor) tg.setHeaderColor(canvas); } catch (_) {}
   }
 
+  function cleanupPreviewArtifacts(scope) {
+    (scope || document).querySelectorAll('[data-v23-injected="1"]').forEach(function (el) {
+      el.remove();
+    });
+    document.querySelectorAll('.author-home:not(.welcome-preview-shell)').forEach(function (el) {
+      el.classList.remove('participant-shell', 'shell-cabinet', 'club-workspace-shell');
+    });
+  }
+
   function enhanceWelcomePreview() {
     var mgmt = document.querySelector('.management-shell');
     var previewShell = document.querySelector('.welcome-preview-shell');
+
+    // Clean up if AuthorHome reconciled back to .author-home-a02 on the same root div
+    document.querySelectorAll('.author-home:not(.welcome-preview-shell)').forEach(function (el) {
+      el.classList.remove('participant-shell', 'shell-cabinet', 'club-workspace-shell');
+      el.querySelectorAll('[data-v23-injected="1"]').forEach(function (inj) { inj.remove(); });
+    });
+
     if (mgmt) {
       if (previewShell) {
         if (!mgmt.classList.contains('welcome-fullscreen')) mgmt.classList.add('welcome-fullscreen');
@@ -41,61 +57,62 @@
     }
     if (!previewShell) return;
 
-    // 1. Upgrade AuthorHome's legacy .welcome-preview-return into a sleek DS .welcome-preview-toolbar
+    // Add participant surface classes directly on previewShell (ZERO DOM reparenting!)
+    if (!previewShell.classList.contains('club-workspace-shell')) {
+      previewShell.classList.add('participant-shell', 'shell-cabinet', 'club-workspace-shell');
+    }
+
+    // 1. AuthorHome preview: inject non-interfering sticky toolbar before .welcome-preview-return
     var legacyReturn = previewShell.querySelector(':scope > .welcome-preview-return');
     if (legacyReturn && !previewShell.querySelector(':scope > .welcome-preview-toolbar')) {
       var origBtn = legacyReturn.querySelector('button');
       var toolbar = document.createElement('header');
       toolbar.className = 'welcome-preview-toolbar';
+      toolbar.setAttribute('data-v23-injected', '1');
       toolbar.innerHTML =
         '<div class="welcome-preview-label">' +
           '<span class="welcome-preview-badge">' + EYE_SVG + 'Предпросмотр главной</span>' +
           '<span>Сохранённый черновик · глазами участника</span>' +
         '</div>' +
         '<div class="welcome-preview-actions">' +
-          '<button type="button" class="kit-action kit-action--secondary">' + BACK_SVG + '<span>В кабинет автора</span></button>' +
+          '<button type="button" class="kit-action kit-action--secondary" aria-label="Вернуться в кабинет автора">' + BACK_SVG + '<span>Назад</span></button>' +
         '</div>';
       var proxyBtn = toolbar.querySelector('button');
       if (proxyBtn && origBtn) {
         proxyBtn.addEventListener('click', function (ev) {
           ev.preventDefault();
           ev.stopPropagation();
+          cleanupPreviewArtifacts(previewShell);
           origBtn.click();
         });
       }
       previewShell.insertBefore(toolbar, legacyReturn);
     }
 
-    // 2. Upgrade Welcome.tsx's .welcome-preview-toolbar badge & back icon if not yet upgraded
-    var existingToolbar = previewShell.querySelector(':scope > .welcome-preview-toolbar');
+    // 2. Welcome.tsx preview: keep React's own nodes intact; only style/prepend [data-v23-injected="1"] icons
+    var existingToolbar = previewShell.querySelector(':scope > .welcome-preview-toolbar:not([data-v23-injected])');
     if (existingToolbar && !existingToolbar.dataset.v23Enhanced) {
       existingToolbar.dataset.v23Enhanced = '1';
       var labelStrong = existingToolbar.querySelector('.welcome-preview-label > strong');
       if (labelStrong) {
-        var badge = document.createElement('span');
-        badge.className = 'welcome-preview-badge';
-        badge.innerHTML = EYE_SVG + (labelStrong.textContent || 'Предпросмотр главной');
-        labelStrong.replaceWith(badge);
-      }
-      var subSpan = existingToolbar.querySelector('.welcome-preview-label > span:last-child');
-      if (subSpan && subSpan.textContent === 'Без публикации') {
-        subSpan.textContent = 'Черновик · без публикации';
+        labelStrong.classList.add('welcome-preview-badge');
+        if (!labelStrong.querySelector('svg')) labelStrong.insertAdjacentHTML('afterbegin', EYE_SVG);
       }
       var closeBtn = existingToolbar.querySelector('#welcome-preview-close');
-      if (closeBtn && !closeBtn.querySelector('svg')) {
-        closeBtn.insertAdjacentHTML('afterbegin', BACK_SVG);
+      if (closeBtn) {
+        closeBtn.setAttribute('aria-label', 'Закрыть предпросмотр');
+        if (!closeBtn.querySelector('svg')) closeBtn.insertAdjacentHTML('afterbegin', BACK_SVG);
       }
     }
 
-    // 3. Wrap Dashboard in .participant-shell.shell-cabinet.club-workspace-shell.welcome-preview-canvas + masthead
+    // 3. Inject read-only participant club masthead as a sibling right before .participant-dashboard (never reparenting!)
     var dash = previewShell.querySelector(':scope > .participant-dashboard');
-    if (dash) {
-      var clubName = (document.querySelector('.management-heading strong') && document.querySelector('.management-heading strong').textContent) || 'Продуктовый клуб';
-      if (clubName === 'Ваши сообщества') clubName = 'Продуктовый клуб';
-      var canvas = document.createElement('div');
-      canvas.className = 'participant-shell shell-cabinet club-workspace-shell welcome-preview-canvas';
+    if (dash && !previewShell.querySelector(':scope > .welcome-preview-masthead')) {
+      var clubName = (document.querySelector('.management-heading strong') && document.querySelector('.management-heading strong').textContent) || 'Продуктовая стратегия';
+      if (clubName === 'Ваши сообщества') clubName = 'Продуктовая стратегия';
       var masthead = document.createElement('div');
       masthead.className = 'welcome-preview-masthead';
+      masthead.setAttribute('data-v23-injected', '1');
       masthead.innerHTML =
         '<span class="welcome-preview-mark is-brand" aria-hidden="true">' +
           '<img class="participant-brand-flame" src="' + FLAME_SRC + '" alt="" width="36" height="36">' +
@@ -105,9 +122,7 @@
           '<small>КлабХаб · сообщество</small>' +
         '</div>';
       masthead.querySelector('strong').textContent = clubName;
-      previewShell.insertBefore(canvas, dash);
-      canvas.appendChild(masthead);
-      canvas.appendChild(dash);
+      previewShell.insertBefore(masthead, dash);
     }
   }
 
@@ -125,9 +140,9 @@
       el.classList.add('kit-disclosure--sheet');
     });
 
-    document.querySelectorAll('.events-registration-dialog time').forEach(function (el) {
+    document.querySelectorAll('.events-registration-dialog time, .author-chooser-upcoming p').forEach(function (el) {
       if (el.textContent && el.textContent.indexOf('Europe/Moscow') !== -1) {
-        el.textContent = el.textContent.replace(/Europe\/Moscow/g, 'МСК');
+        el.innerHTML = el.innerHTML.replace(/Europe\/Moscow/g, 'МСК');
       }
     });
     document.querySelectorAll('.author-curriculum .curriculum-header .kit-field-hint').forEach(function (el) {
@@ -155,6 +170,12 @@
 
   document.addEventListener('click', function (e) {
     var t = e.target;
+    if (t instanceof Element) {
+      var closePreviewBtn = t.closest('#welcome-preview-close');
+      if (closePreviewBtn) {
+        cleanupPreviewArtifacts(closePreviewBtn.closest('.welcome-preview-shell'));
+      }
+    }
     if (t instanceof HTMLDialogElement && t.classList.contains('kit-overlay')) {
       var cancelBtn = t.querySelector('button[aria-label*="Закрыть"], .events-registration-actions button');
       if (cancelBtn instanceof HTMLElement) cancelBtn.click();
