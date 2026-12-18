@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">
+  <meta name="csrf-token" content="synthetic">
+  <meta name="robots" content="noindex, nofollow">
+  <title>КлабХаб</title>
+  <link rel="icon" type="image/svg+xml" href="/build/assets/clubhub-flame-C_XH4Ts1.svg">
+  <script>
+    history.replaceState(null, '', '/admin/communities/1/events/42/rsvps' + location.search + location.hash);
+    window.addEventListener("error", function (e) {
+      var t = e && e.target;
+      if (t && (t.tagName === "SCRIPT" || t.tagName === "LINK") && !sessionStorage.getItem("ch_cb48")) {
+        sessionStorage.setItem("ch_cb48", "1");
+        var u = new URL(location.href);
+        u.searchParams.set("_cb", String(Date.now()));
+        location.replace(u.toString());
+      }
+    }, true);
+  </script>
+  <link rel="stylesheet" href="/build/assets/app-CpmnLAX5.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="/mock-api.js?v=48.1"></script>
+  <script type="module" src="/build/assets/app-CyyVFHq0.js"></script>
+</head>
+<body>
+  <div id="app" data-development="false"></div>
+</body>
+</html>

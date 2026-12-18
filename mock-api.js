@@ -507,13 +507,20 @@
           { id: 3, user_id: 4, name: 'Анна Соколова', email: 'anna@example.test', status: 'going', attended_at: null, attendance_marked_at: null, attendance_marked_by: null, created_at: '2026-12-15T08:30:00Z', updated_at: '2026-12-15T08:30:00Z' },
           { id: 4, user_id: 5, name: 'Максим Орлов', email: 'maxim@example.test', status: 'maybe', attended_at: null, attendance_marked_at: null, attendance_marked_by: null, created_at: '2026-12-15T14:10:00Z', updated_at: '2026-12-15T14:10:00Z' },
           ...(myGoing ? [{ id: 5, user_id: user.id, name: user.name, email: user.email, status: st.status, attended_at: null, attendance_marked_at: null, attendance_marked_by: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }] : []),
-        ].map(row => ({ ...row, ...st.attendance?.[row.id] }));
+        ].map(row => {
+          // Older sessions stored a snapshot of the entire RSVP. Only reuse the attendance fields.
+          const saved = st.attendance?.[row.id];
+          if (!saved) return row;
+          const { attended_at, attendance_marked_at, attendance_marked_by, updated_at } = saved;
+          return { ...row, attended_at, attendance_marked_at, attendance_marked_by, updated_at };
+        });
         if (attendance && method === 'PUT') {
           const row = rows.find(row => row.id === Number(attendance[1]));
           if (!row) return jsonResponse({}, 404);
           const now = new Date().toISOString();
           Object.assign(row, { attended_at: (await readBody(init)).attended ? now : null, attendance_marked_at: now, attendance_marked_by: user.id, updated_at: now });
-          st.attendance = { ...st.attendance, [row.id]: row };
+          const { attended_at, attendance_marked_at, attendance_marked_by, updated_at } = row;
+          st.attendance = { ...st.attendance, [row.id]: { attended_at, attendance_marked_at, attendance_marked_by, updated_at } };
           saveState(st);
           return jsonResponse({ attendance: row, event_id: 42 });
         }
