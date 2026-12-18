@@ -355,7 +355,42 @@
       available_minor: 1350000,
       payouts: [{ id: 1, amount_minor: 3200000, currency: 'RUB', status: 'paid', estimated_date: '2026-12-05', actual_transfer_date: '2026-12-05', actual_received_date: '2026-12-05', schedule_blocker: null, recipient_snapshot: { category: 'self_employed' } }],
     });
-    if (p === '/api/author/payout-documents' || p === '/api/author/tax-documents') return jsonResponse({ documents: [], data: [] });
+    if (p === '/api/author/payout-documents') return jsonResponse({ documents: [], data: [] });
+    if (p === '/api/author/tax-documents' || p === '/api/author/payment-profile/documents') {
+      const list = Array.isArray(st.taxDocs) ? st.taxDocs : [];
+      if (method === 'POST') {
+        const fd = init?.body instanceof FormData ? init.body : null;
+        const f = fd ? fd.get('file') || fd.get('document') : null;
+        const size = f && typeof f === 'object' && 'size' in f ? Number(f.size) || 24576 : 24576;
+        const mime = f && typeof f === 'object' && 'type' in f && f.type ? String(f.type) : 'application/pdf';
+        const nextId = Math.max(100, ...list.map(d => Number(d.id) || 0)) + 1;
+        const nextRow = {
+          id: nextId,
+          version: list.length + 1,
+          decision: null,
+          category: 'self_employed',
+          inn: '770123456789',
+          recipient_revision: 2,
+          matches_current_recipient: true,
+          created_at: new Date().toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' }),
+          size,
+          mime,
+          reason: null,
+          reviewed_at: null,
+          reviewer_user_id: null,
+        };
+        const updated = [nextRow, ...list];
+        st.taxDocs = updated;
+        saveState(st);
+        return jsonResponse({ status: 'pending', recipient_revision: 2, current_document_id: nextRow.id, versions: updated }, 201);
+      }
+      return jsonResponse({
+        status: list.length ? (list[0].decision || 'pending') : 'not_uploaded',
+        recipient_revision: 2,
+        current_document_id: list[0]?.id ?? null,
+        versions: list,
+      });
+    }
     if (p.startsWith('/api/platform/payouts')) return jsonResponse({ payouts: resultPage([]), batches: [] });
     if (p.startsWith('/api/platform/finance/communities')) return jsonResponse(resultPage([club, club2]));
     if (p.startsWith('/api/platform/finance')) return jsonResponse({
@@ -413,7 +448,7 @@
         if (!paidMeeting || body.accepted_amount_minor !== eventObj.price_minor) return jsonResponse({}, 409);
         created.status = 'pending';
         created.fulfillment_status = 'pending';
-        created.confirmation_url = 'https://rodion-ux.github.io/tma/?v=58&to=events&case=paid&receipt=' + created.id;
+        created.confirmation_url = 'https://rodion-ux.github.io/tma/?v=59&to=events&case=paid&receipt=' + created.id;
       }
       saveState({ ...st, extraPayments: [created, ...(st.extraPayments || [])] });
       return jsonResponse(created);
@@ -557,11 +592,35 @@
         positioning: community.positioning,
         author_card: { biography: 'Продуктовый дизайнер и основатель КлабХаба.', credentials: '10+ лет в продуктовом дизайне' },
         storefront_publication: { published: true, show_totals: true, name: 'Родион Проводин', biography: 'Продуктовый дизайнер и основатель КлабХаба.', facts: { countries: 8, project_reviews_per_year: 48, matches_per_day: 12 } },
-        branding: { custom_colors_enabled: false, custom_logo_enabled: true, name: cid === 2 ? club2.name : club.name, accent_color: '#f97316', accent_color_end: '#e6550a', accent_gradient_angle: 135, welcome_text: 'Добро пожаловать в клуб! Начните со знакомства и ближайшего разбора.', logo_url: null },
+        branding: { custom_colors_enabled: false, custom_logo_enabled: st.customLogoEnabled?.[cid] ?? true, name: cid === 2 ? club2.name : club.name, accent_color: '#f97316', accent_color_end: '#e6550a', accent_gradient_angle: 135, welcome_text: 'Добро пожаловать в клуб! Начните со знакомства и ближайшего разбора.', logo_url: st.communityLogos?.[cid] ?? null },
         legal_versions: [{ id: 1, kind: 'rules', version: 2, content: 'Правила сообщества: уважаем друг друга, делимся опытом без спама.', created_at: '2026-12-10T10:00:00Z' }],
       };
       if (sub === '/enter') return jsonResponse({ ok: true });
       if (sub === '/settings') return jsonResponse(aSettings);
+      if (sub === '/branding' && method === 'PUT') {
+        const body = await readBody(init);
+        st.customLogoEnabled = { ...(st.customLogoEnabled || {}), [cid]: body.custom_logo_enabled !== false };
+        saveState(st);
+        return jsonResponse({ branding: { ...aSettings.branding, custom_logo_enabled: st.customLogoEnabled[cid] } });
+      }
+      if (sub === '/logo' && method === 'POST') {
+        let logoUrl = st.communityLogos?.[cid] || null;
+        if (init?.body instanceof FormData) {
+          const f = init.body.get('image');
+          if (f && typeof FileReader !== 'undefined') {
+            logoUrl = await new Promise((resolve) => {
+              const r = new FileReader();
+              r.onload = () => resolve(typeof r.result === 'string' ? r.result : null);
+              r.onerror = () => resolve(null);
+              r.readAsDataURL(f);
+            });
+          }
+        }
+        logoUrl = logoUrl || 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" rx="24" fill="#fa9b28"/><text x="48" y="60" font-size="36" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#fff">ПС</text></svg>');
+        st.communityLogos = { ...(st.communityLogos || {}), [cid]: logoUrl };
+        saveState(st);
+        return jsonResponse({ logo_url: logoUrl });
+      }
       if (sub === '/analytics') return jsonResponse({
         admission_readiness: { platform_documents_ready: true, missing_platform_documents: [] },
         launch: { positioning: cid === 1, branding: cid === 1, documents: cid === 1, access: true, publication: cid === 1, material: cid === 1, event: cid === 1 },
@@ -839,16 +898,47 @@
         }
         return jsonResponse({ lead: leads.find(item => item.id === leadId) || null });
       }
-      if (sub.startsWith('/billing-tariffs') && ['POST','PUT'].includes(method)) {
-        const body = await readBody(init);
-        if (body.kind==='offer') {
-          const tariff = { ...body, id:body.subject_id+1 };
+      if (sub.startsWith('/billing-tariffs') && ['POST', 'PUT', 'DELETE'].includes(method)) {
+        const body = method === 'DELETE' ? {} : await readBody(init);
+        const existing = Array.isArray(st.billingTariffs) ? st.billingTariffs : [
+          { id: 1, version: 1, seller_user_id: user.id, kind: 'subscription', subject_id: cid, title: 'Клуб на месяц', amount_minor: 490000, period_months: 1, active: true },
+        ];
+        const idMatch = sub.match(/^\/billing-tariffs\/(\d+)$/);
+        const targetId = idMatch ? Number(idMatch[1]) : null;
+        if (method === 'DELETE' && targetId) {
+          st.billingTariffs = existing.filter(t => t.id !== targetId);
+          saveState(st);
+          return jsonResponse({ ok: true });
+        }
+        if (body.kind === 'offer') {
+          const tariff = { ...body, id: targetId || (Number(body.subject_id) || 1) + 10, version: (body.version || 0) + 1, seller_user_id: user.id };
           (st.offerTariffs ??= {})[body.subject_id] = tariff;
           saveState(st);
-          return jsonResponse({tariff});
+          return jsonResponse({ tariff });
         }
+        const nextId = targetId || (Math.max(10, ...existing.map(t => Number(t.id) || 0)) + 1);
+        const prev = existing.find(t => t.id === nextId);
+        const tariff = {
+          id: nextId,
+          version: (prev?.version || 0) + 1,
+          seller_user_id: user.id,
+          kind: body.kind || 'subscription',
+          subject_id: body.subject_id ?? cid,
+          title: body.title || 'Тариф сообщества',
+          amount_minor: Number(body.amount_minor) || 490000,
+          period_months: body.kind === 'subscription' ? (Number(body.period_months) || 1) : null,
+          active: body.active !== false,
+        };
+        st.billingTariffs = [tariff, ...existing.filter(t => t.id !== nextId)];
+        saveState(st);
+        return jsonResponse({ tariff }, method === 'POST' ? 201 : 200);
       }
-      if (sub === '/offers/tariffs' || sub === '/tariffs' || sub === '/billing-tariffs') return jsonResponse({ tariffs: [{ id: 1, seller_user_id: user.id, kind: 'subscription', subject_id: null, title: 'Клуб на месяц', amount_minor: 490000, period_months: 1, active: true }, ...Object.values(st.offerTariffs || {})] });
+      if (sub === '/offers/tariffs' || sub === '/tariffs' || sub === '/billing-tariffs') {
+        const baseTariffs = Array.isArray(st.billingTariffs) ? st.billingTariffs : [
+          { id: 1, version: 1, seller_user_id: user.id, kind: 'subscription', subject_id: cid, title: 'Клуб на месяц', amount_minor: 490000, period_months: 1, active: true },
+        ];
+        return jsonResponse({ tariffs: [...baseTariffs, ...Object.values(st.offerTariffs || {})] });
+      }
       if (sub === '/feed/settings') {
         if (method === 'PUT') {
           const body = await readBody(init);
