@@ -135,8 +135,8 @@
   }
 
   const guest = { invitation_validated: true, draft: { id: 'guest', revision: 1, step: 5, fields: {} }, community: null, documents: [], processing_allowed: false };
-  const types = ['Запрос', 'Кейсы', 'Анонсы'].map((name, i) => ({ name, id: i + 1, active: true, position: i, is_request: !i }));
-  const tags = ['Продукт', 'Стратегия', 'Команда'].map((name, i) => ({ name, id: i + 1, active: true, position: i }));
+  const defaultTypes = ['Запрос', 'Кейсы', 'Анонсы'].map((name, i) => ({ name, id: i + 1, active: true, position: i, is_request: !i }));
+  const defaultTags = ['Продукт', 'Стратегия', 'Команда'].map((name, i) => ({ name, id: i + 1, active: true, position: i }));
   const comments = [
     { id: 101, author: { id: 3, name: 'Иван Петров' }, body: 'Мы запускали через короткий опрос в боте на 30 человек — отлично сработало!', hidden: false, created_at: new Date(Date.now() - 600000).toISOString() },
   ];
@@ -150,8 +150,8 @@
     author: i === 2
       ? { id: user.id, name: user.name, profession: 'Основатель продукта' }
       : { id: i + 2, name: ['Дарья Смирнова', 'Иван Петров'][i], profession: 'Продакт-менеджер' },
-    type: i === 2 ? types[0] : types[i],
-    tags: [tags[i % tags.length]],
+    type: i === 2 ? defaultTypes[0] : defaultTypes[i],
+    tags: [defaultTags[i % defaultTags.length]],
     attachments: [],
     body,
     created_at: new Date(Date.now() - (i + 1) * 900000).toISOString(),
@@ -383,6 +383,8 @@
     }
     if (p === '/api/participant/home') return jsonResponse({ user, unavailable_memberships: [] });
     // The participant and author views use the same local records.
+    const taxonomyClubId = Number(p.match(/communities\/(\d+)/)?.[1] || 1);
+    const { types = defaultTypes, tags = defaultTags } = st.feedTaxonomy?.[taxonomyClubId] ?? {};
     const demoPosts = st.posts ?? defaultPosts;
     const commentsFor = id => [...(id === 1 ? comments : []), ...(st.commentsByPost?.[id] ?? [])]
       .map(row => ({ ...row, hidden: Boolean(st.hiddenComments?.[row.id]) }));
@@ -719,8 +721,20 @@
       }
       if (sub === '/offers/tariffs' || sub === '/tariffs' || sub === '/billing-tariffs') return jsonResponse({ tariffs: [{ id: 1, seller_user_id: user.id, kind: 'subscription', subject_id: null, title: 'Клуб на месяц', amount_minor: 490000, period_months: 1, active: true }, ...Object.values(st.offerTariffs || {})] });
       if (sub === '/feed/settings') {
-        const body = method !== 'GET' ? await readBody(init) : {};
-        return jsonResponse({ types, tags, moderators: [], allow_participant_posts: true, moderation_mode: 'post', ...body });
+        if (method === 'PUT') {
+          const body = await readBody(init);
+          function ordered(items, previous) {
+            let lastId = Math.max(0, ...previous.map(item => item.id));
+            return items.filter(item => !item.delete).map((item, index) => ({
+              ...item, id: item.id ?? ++lastId, position: index + 1,
+            }));
+          }
+          st.feedTaxonomy = { ...st.feedTaxonomy, [cid]: {
+            types: ordered(body.types, types), tags: ordered(body.tags, tags),
+          } };
+          saveState(st);
+        }
+        return jsonResponse({ types, tags, moderators: [], allow_participant_posts: true, moderation_mode: 'post', ...st.feedTaxonomy?.[cid] });
       }
       if (sub === '/feed/posts' && method === 'POST' && cid === 1) return savePost(await readBody(init));
       const edit = sub.match(/^\/feed\/posts\/(\d+)$/);
