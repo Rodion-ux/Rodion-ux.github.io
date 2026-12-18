@@ -2,6 +2,7 @@
   let demoVideo = null;
   const club = { id: 1, slug: 'product', name: 'Продуктовая стратегия' };
   const club2 = { id: 2, slug: 'design-club', name: 'Клуб продуктовых дизайнеров' };
+  let pendingEmail;
   const user = { id: 12, name: 'Родион Проводин', email: 'rodion@edplace.ru', is_platform_admin: false, can_manage_finance: false };
   const base = '/app/communities/1';
   const adminBase = '/admin/communities/1';
@@ -118,6 +119,7 @@
       saveState({
         ...existing,
         logged,
+        ...(entryKey === 'start' ? { registrationAccepted: false, viaTelegram: false } : {}),
         verified: entryKey === 'verified' || (logged && existing.verified),
         profile_state: logged ? (existing.profile_state || 'unstarted') : 'unstarted',
         goal: logged ? existing.goal : null,
@@ -218,6 +220,39 @@
     return {};
   }
 
+  // Static demo only. Never send selected files over the network. A draft belongs
+  // to this page. Published attachments can be reopened in the same browser.
+  const feedFiles = new Map();
+  function storeFeedMedia(id, bytes) {
+    return new Promise((resolve, reject) => {
+      const open = indexedDB.open('clubhub-demo-feed', 1);
+      open.onupgradeneeded = () => open.result.createObjectStore('files');
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const db = open.result;
+        const tx = db.transaction('files', bytes === undefined ? 'readonly' : 'readwrite');
+        const files = tx.objectStore('files');
+        const req = bytes === null ? files.delete(id) : bytes ? files.put(bytes,id) : files.get(id);
+        tx.oncomplete = () => { db.close(); resolve(req.result); };
+        tx.onabort = () => { db.close(); reject(tx.error); };
+      };
+    });
+  }
+  async function restoreAttachment(item) {
+    if (!item.localId) return item;
+    let entry = feedFiles.get(item.localId);
+    if (!entry) {
+      try {
+        const bytes = await storeFeedMedia(item.localId);
+        if (!bytes) return null;
+        const url = URL.createObjectURL(new Blob([bytes], {type:item.kind === 'file' ? 'application/octet-stream' : item.mime}));
+        entry = { url, published: true };
+        feedFiles.set(item.localId, entry);
+      } catch { return null; }
+    }
+    return { ...item, url: entry.url };
+  }
+
   const origFetch = window.fetch.bind(window);
   window.fetch = async (input, init = {}) => {
     const rawUrl = typeof input === 'string' ? input : (input instanceof URL ? input.href : input.url);
@@ -272,6 +307,7 @@
       const resolvedName = tgUser ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ').trim() : '';
       st.logged = true;
       st.verified = true;
+      st.viaTelegram = true;
       st.phone = body.phone || st.phone || '+7 (999) 123-45-67';
       st.last_path = home;
       saveState(st);
@@ -385,10 +421,59 @@
     // The participant and author views use the same local records.
     const taxonomyClubId = Number(p.match(/communities\/(\d+)/)?.[1] || 1);
     const { types = defaultTypes, tags = defaultTags } = st.feedTaxonomy?.[taxonomyClubId] ?? {};
+    const fileRoute = p.match(/^\/api\/(participant|admin)\/communities\/(\d+)\/feed\/attachments(?:\/([\w-]+))?$/);
+    if (fileRoute) {
+      const [, role, communityId, uploadId] = fileRoute;
+      if (method === 'DELETE' && uploadId) {
+        const entry = feedFiles.get(uploadId);
+        if (entry && !entry.published && entry.communityId === communityId && entry.role === role) {
+          URL.revokeObjectURL(entry.url);
+          feedFiles.delete(uploadId);
+        }
+        return jsonResponse({ok:true});
+      }
+      const file = init.body instanceof FormData && init.body.get('file');
+      if (method !== 'POST' || !(file instanceof File) || !file.size) return jsonResponse({message:'Выберите непустой файл.'},422);
+      const kind = /^image\/(jpeg|png|webp)$/.test(file.type) ? 'image'
+        : /\.(mp4|mov|m4v|webm)$/i.test(file.name) ? 'video'
+        : /\.(pdf|docx?)$/i.test(file.name) ? 'file' : null;
+      if (!kind || file.size > ({image:5, video:50, file:20})[kind]*1024*1024) return jsonResponse({message:'Проверьте формат и размер вложения.'},422);
+      const id = crypto.randomUUID();
+      const blob = file.slice(0, file.size, kind === 'file' ? 'application/octet-stream' : file.type);
+      const url = URL.createObjectURL(blob);
+      const attachment = {id, kind, mime:file.type, size:file.size, filename:file.name, url, expires_at:new Date(Date.now()+3600000).toISOString()};
+      feedFiles.set(id, {url, attachment, communityId, role, blob});
+      return jsonResponse({attachment},201);
+    }
     const demoPosts = st.posts ?? defaultPosts;
+    if (st.posts && /\/(feed|dashboard)(\/|$)/.test(p)) {
+      for (const post of demoPosts) {
+        if (post.attachments?.some(item=>item.localId)) post.attachments = (await Promise.all(post.attachments.map(restoreAttachment))).filter(Boolean);
+      }
+    }
     const commentsFor = id => [...(id === 1 ? comments : []), ...(st.commentsByPost?.[id] ?? [])]
-      .map(row => ({ ...row, hidden: Boolean(st.hiddenComments?.[row.id]) }));
-    function savePost(data, current) {
+      .map(row => ({ ...row, can_edit:row.author?.id === user.id && row.can_delete === true, hidden: Boolean(st.hiddenComments?.[row.id]) }));
+    async function savePost(data, current) {
+      if (data.attachments) {
+        const files = [];
+        for (const item of data.attachments) {
+          if (item.kind === 'link') { files.push({...item,id:files.length+1}); continue; }
+          const entry = feedFiles.get(item.upload_id);
+          if (!entry?.attachment || entry.attachment.kind !== item.kind || Number(entry.communityId) !== taxonomyClubId ||
+              entry.role !== p.split('/')[2] || Date.parse(entry.attachment.expires_at) <= Date.now()) {
+            return jsonResponse({message:'Загрузите вложение повторно.'},422);
+          }
+          files.push({...entry.attachment, localId:item.upload_id, id:files.length+1});
+        }
+        for (const item of files.filter(f=>f.localId)) {
+          const entry = feedFiles.get(item.localId);
+          try {
+            await storeFeedMedia(item.localId,await entry.blob.arrayBuffer());
+          } catch { /* Private webviews can limit storage to the current session. */ }
+          entry.published = true;
+        }
+        data.attachments = files;
+      }
       const now = new Date().toISOString();
       const post = {
         ...(current ?? {
@@ -396,7 +481,8 @@
           author: { id: user.id, name: st.profile?.display_name || user.name, profession: st.profile?.profession || 'Основатель продукта' },
           created_at: now, comment_count: 0, reactions: [],
         }),
-        ...data,
+        body: data.body, body_marks: data.body_marks || [],
+        is_introduction: current?.is_introduction ?? !!data.is_introduction,
         type: types.find(t => t.id === Number(data.type_id)) || types[0],
         tags: tags.filter(t => data.tag_ids?.includes(t.id)),
         attachments: data.attachments ?? current?.attachments ?? [],
@@ -809,6 +895,7 @@
     if (p === '/api/auth/email/start') {
       const body = await readBody(init);
       const email = String(body.email || 'alex@example.test');
+      pendingEmail = email;
       const masked = email.includes('@') ? email[0] + '***@' + email.split('@')[1] : 'a***@example.test';
       return jsonResponse({
         transaction_id: 'synthetic',
@@ -823,6 +910,9 @@
       if (body.code === '000000') return jsonResponse({ code: 'invalid_code', message: 'Неверный код' }, 422);
       st.logged = true;
       st.verified = true;
+      st.viaTelegram = false;
+      if (pendingEmail) user.email = pendingEmail;
+      pendingEmail = undefined;
       st.last_path = home;
       saveState(st);
       return jsonResponse(session);
@@ -830,11 +920,17 @@
     if (p.includes('/guest/')) {
       const body = await readBody(init);
       if (!body.community_slug && !body.draft_id) return jsonResponse(guest);
+      if (p.endsWith('/consents')) {
+        if (!documents.every(d => body.documents?.some(input => d.key === input.key && input.version === d.version)))
+          return jsonResponse({message:'Подтвердите обязательные документы.'},422);
+        st.registrationAccepted = true;
+        saveState(st);
+      }
       return jsonResponse({
         ...guest,
         community,
-        documents: documents.map((d) => ({ ...d, accepted: !!body.draft_id })),
-        processing_allowed: !!body.draft_id,
+        documents: documents.map((d) => ({ ...d, accepted: !!st.registrationAccepted })),
+        processing_allowed: !!st.registrationAccepted,
         draft: { ...guest.draft, step: body.step || 0, revision: 2, email: body.email },
       });
     }
@@ -857,7 +953,7 @@
         existing_participant: false,
         access: 'ready',
         activation_allowed: false,
-        verified_email: user.email,
+        verified_email: st.viaTelegram ? null : user.email,
       });
     }
     if (p === '/api/participant/entry/product') {
@@ -870,11 +966,11 @@
         access: 'ready',
         activation_allowed: true,
         profile_state: st.profile_state || 'unstarted',
-        notification_preferences: { events: false, club_news: false },
+        notification_preferences: { events: st.notifCats?.events ?? true, club_news: st.notifCats?.club_news ?? true },
         profile: st.profile || null,
         goal: st.goal || null,
         destination: join + (q.has('show_deferred_profile') ? '?activation=profile' : '?activation=goal'),
-        verified_email: user.email,
+        verified_email: st.viaTelegram ? null : user.email,
       });
     }
     if (p.endsWith('/admission')) return jsonResponse({ community });
@@ -924,7 +1020,7 @@
           body: String(body.body || '').trim(),
           body_marks: body.body_marks || [],
           hidden: false,
-          can_delete: true,
+          can_delete: true, can_edit: true,
           created_at: new Date().toISOString(),
           author: { id: user.id, name: currentProfile.display_name, profession: currentProfile.profession },
         };
@@ -932,7 +1028,16 @@
         saveState({ ...st, lastCommentId: created.id, commentsByPost: nextByPost });
         return jsonResponse({ comment: created });
       }
-      if (method === 'DELETE' && cidNum) {
+      if (cidNum && (method === 'PUT' || method === 'DELETE')) {
+        const mine = extraComments.find(row => row.id === cidNum && row.author?.id === user.id && !st.hiddenComments?.[cidNum]);
+        if (!mine) return jsonResponse({message:'Комментарий недоступен.'},403);
+        if (method === 'PUT') {
+          const data = await readBody(init);
+          if (!data.body?.trim()) return jsonResponse({message:'Введите текст комментария.'},422);
+          const comment = {...mine,body:data.body.trim(),body_marks:data.body_marks || [],can_edit:true};
+          saveState({...st,commentsByPost:{...st.commentsByPost,[pid]:extraComments.map(row=>row.id === cidNum ? comment : row)}});
+          return jsonResponse({comment});
+        }
         const nextByPost = { ...(st.commentsByPost || {}), [pid]: extraComments.filter((c) => c.id !== cidNum) };
         saveState({ ...st, commentsByPost: nextByPost });
         return jsonResponse({ ok: true });
@@ -1196,14 +1301,35 @@
     if (p.endsWith('/feed') && method === 'POST') return savePost(await readBody(init));
     if (p.endsWith('/feed')) {
       return jsonResponse({
-        types, tags,
+        types, tags, can_attach_documents: true,
         ...resultPage(postList.filter((x) => (!q.get('type_id') || x.type.id == q.get('type_id')) && (!q.get('tag_id') || x.tags.some(tag=>tag.id==q.get('tag_id'))))),
       });
     }
     if (/feed\/\d+$/.test(p)) {
       const id = Number(p.split('/').pop());
       const post = postList.find(item => item.id === id);
-      return post ? jsonResponse({ post }) : jsonResponse({ message: 'Публикация недоступна.' }, 404);
+      if (!post) return jsonResponse({ message: 'Публикация недоступна.' }, 404);
+      const mine = post.community_id === taxonomyClubId && post.author?.id === user.id;
+      if (method !== 'GET' && !mine) return jsonResponse({message:'Можно изменить только свою публикацию.'},403);
+      if (method === 'PUT') {
+        const {body,body_marks,type_id,tag_ids} = await readBody(init);
+        return savePost({body,body_marks,type_id,tag_ids},post);
+      }
+      if (method === 'DELETE') {
+        st.posts = demoPosts.filter(row=>row.id !== id);
+        delete st.commentsByPost?.[id];
+        delete st.reactions?.[id];
+        saveState(st);
+        for (const {localId} of post.attachments || []) {
+          if (!localId || st.posts.some(row=>row.attachments?.some(file=>file.localId===localId))) continue;
+          const file = feedFiles.get(localId);
+          if (file) URL.revokeObjectURL(file.url);
+          feedFiles.delete(localId);
+          try { await storeFeedMedia(localId,null); } catch { /* No persistent storage in some webviews. */ }
+        }
+        return jsonResponse({ok:true});
+      }
+      return jsonResponse({post: mine ? {...post,can_delete:true,edit_taxonomy:{types,tags}} : post});
     }
     return jsonResponse({ ...page, items: [], credentials: [] });
   };
