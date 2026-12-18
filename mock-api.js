@@ -170,6 +170,7 @@
     currency: 'RUB',
     stream_url: 'https://example.test/stream',
     capacity: 15,
+    from_participant: false,
     agenda: 'Обсудим гипотезы и разберём примеры участников.',
   };
   const page = { data: [], current_page: 1, last_page: 1, total: 0, per_page: 20 };
@@ -381,6 +382,40 @@
       return jsonResponse({ ok: true });
     }
     if (p === '/api/participant/home') return jsonResponse({ user, unavailable_memberships: [] });
+    // The participant and author views use the same local records.
+    const demoPosts = st.posts ?? defaultPosts;
+    const commentsFor = id => [...(id === 1 ? comments : []), ...(st.commentsByPost?.[id] ?? [])]
+      .map(row => ({ ...row, hidden: Boolean(st.hiddenComments?.[row.id]) }));
+    function savePost(data, current) {
+      const now = new Date().toISOString();
+      const post = {
+        ...(current ?? {
+          id: Math.max(100, ...demoPosts.map(item => item.id)) + 1, community_id: 1,
+          author: { id: user.id, name: st.profile?.display_name || user.name, profession: st.profile?.profession || 'Основатель продукта' },
+          created_at: now, comment_count: 0, reactions: [],
+        }),
+        ...data,
+        type: types.find(t => t.id === Number(data.type_id)) || types[0],
+        tags: tags.filter(t => data.tag_ids?.includes(t.id)),
+        attachments: data.attachments ?? current?.attachments ?? [],
+        updated_at: now,
+      };
+      st.posts = current ? demoPosts.map(item => item.id === current.id ? post : item) : [post, ...demoPosts];
+      saveState(st);
+      return jsonResponse({ post });
+    }
+    function offerLeads(id) {
+      const list = id === 1 ? ['Дарья Смирнова', 'Иван Петров'].map((display_name, i) => ({
+        id: i + 1, user_id: i + 2, display_name, contacts: { email: ['daria@example.test', 'ivan@example.test'][i], telegram: null },
+        created_at: '2026-12-15T10:00:00Z', profile: null,
+      })) : [];
+      const created = st.applications?.[id] ?? (id === 1 && st.offerApplied ? '2026-12-16T10:00:00Z' : null);
+      if (created) list.unshift({
+        id: id + 2, user_id: user.id, display_name: st.profile?.display_name || user.name,
+        contacts: { email: user.email, telegram: null }, created_at: created, profile: null,
+      });
+      return list.map(row => ({ ...row, seen_at: st.seenLeads?.[row.id] || null }));
+    }
     const adminMatch = p.match(/^\/api\/admin\/communities\/(\d+)(\/.*)?$/);
     if (adminMatch) {
       const cid = Number(adminMatch[1]);
@@ -462,7 +497,10 @@
         const baseDraft = { name: club.name, welcome_text: aSettings.branding.welcome_text, positioning: community.positioning, hero_slides: [{ title: 'Живые разборы каждую неделю', body: 'Приносите реальные задачи.' }], hero_cards: [{ title: 'Познакомиться с коллегами', body: 'Подбор по целям' }], show_logo: true, show_portrait: true, show_participants: true, show_materials: true, author_name: 'Родион Проводин', biography: aSettings.author_card.biography, facts: { countries: 8, project_reviews_per_year: 48, matches_per_day: 12 }, visibility: { about: true, author: true, facts: true } };
         return jsonResponse({ version: 4, published: true, review_token: 'demo', slug: 'product', access_mode: 'free', draft: { ...baseDraft, ...(body.draft || {}) }, preview_assets: { logo_url: null, portrait_url: null, metrics: { participants: 32, materials: 14 } } });
       }
-      if (sub === '/offer-notifications') return jsonResponse({ unread_count: cid === 1 ? 2 : 0 });
+      if (sub === '/offer-notifications') {
+        const ids = cid === 1 ? [1, ...(st.extraOffers || []).map(row => row.id)] : [];
+        return jsonResponse({ unread_count: ids.flatMap(offerLeads).filter(row => !row.seen_at).length });
+      }
       if (sub === '/events/calendar') {
         const reqMonth = q.get('month') || '2027-01';
         const reqDay = q.get('day') || '';
@@ -631,13 +669,11 @@
         return jsonResponse({ data: cid === 1 ? periods : [], progress: { total: 2, completed: 1 }, can_configure: true, featured_materials: [{ id: 1, title: 'Чек-лист запуска Telegram Mini App' }], materials: [{ id: 1, title: 'Чек-лист запуска Telegram Mini App' }], events: [{ id: 42, title: eventObj.title }] });
       }
       if (sub === '/offers' || /^\/offers\/\d+/.test(sub)) {
-        const leads = ['Дарья Смирнова', 'Иван Петров'].map((display_name, i) => ({
-          id: i + 1, user_id: i + 2, display_name, contacts: { email: ['daria@example.test', 'ivan@example.test'][i], telegram: null },
-          created_at: '2026-12-15T10:00:00Z', seen_at: st.seenLeads?.[i+1] || null, profile: null,
-        }));
-        const unread_count = leads.filter(item => !item.seen_at).length;
-        const offer = { id: 1, community_id: cid, title: 'Индивидуальный продуктовый разбор', description: '60 минут разбора вашего продукта 1-на-1.', terms: 'По предварительной записи', status: 'published', published: true, price_minor: 1500000, currency: 'RUB', unread_count, leads_count: leads.length, created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-15T14:20:00Z', ...(st.savedOffer || {}) };
-        const all = [offer, ...(st.extraOffers || [])];
+        const offer = { id: 1, community_id: cid, title: 'Индивидуальный продуктовый разбор', description: '60 минут разбора вашего продукта 1-на-1.', terms: 'По предварительной записи', status: 'published', published: true, price_minor: 1500000, currency: 'RUB', created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-15T14:20:00Z', ...(st.savedOffer || {}) };
+        const all = (cid === 1 ? [offer, ...(st.extraOffers || [])] : []).map(row => {
+          const rows = offerLeads(row.id);
+          return { ...row, unread_count: rows.filter(item => !item.seen_at).length, leads_count: rows.length };
+        });
         const id = Number(sub.split('/')[2]);
         if (sub === '/offers' && method === 'GET') return jsonResponse(resultPage(all.filter(row => matches(row.title) && (!status || (status === 'current' ? row.status !== 'archived' : status === row.status)))));
         if (sub === '/offers' || /^\/offers\/\d+$/.test(sub)) {
@@ -655,15 +691,18 @@
           saveState(st);
           return jsonResponse({offer:saved});
         }
-        if (id !== 1 && sub.endsWith('/leads')) return jsonResponse({...resultPage([]),unread_count:0});
-        if (sub === '/offers/1/leads') {
+        if (!all.some(row => row.id === id)) return jsonResponse({}, 404);
+        const leads = offerLeads(id);
+        const unread_count = leads.filter(item => !item.seen_at).length;
+        if (sub.endsWith('/leads')) {
           const data = leads.filter(row => matches(row.display_name, row.contacts.email) && (!status || status === (row.seen_at ? 'read' : 'unread')));
           return jsonResponse({ ...resultPage(data), lead_total: leads.length, unread_count });
         }
         const leadId = Number(sub.split('/')[4]);
+        if (leadId && !leads.some(item => item.id === leadId)) return jsonResponse({}, 404);
         if (sub.endsWith('/seen') && method === 'POST') {
           const seenLeads = { ...st.seenLeads };
-          for (const row of leads) if (!leadId || leadId === row.id) seenLeads[row.id] = new Date().toISOString();
+          for (const row of leads) if (!row.seen_at && (!leadId || leadId === row.id)) seenLeads[row.id] = new Date().toISOString();
           saveState({ ...st, seenLeads });
           return jsonResponse({ marked: leadId ? 1 : unread_count });
         }
@@ -683,6 +722,20 @@
         const body = method !== 'GET' ? await readBody(init) : {};
         return jsonResponse({ types, tags, moderators: [], allow_participant_posts: true, moderation_mode: 'post', ...body });
       }
+      if (sub === '/feed/posts' && method === 'POST' && cid === 1) return savePost(await readBody(init));
+      const edit = sub.match(/^\/feed\/posts\/(\d+)$/);
+      if (edit && method === 'PUT') {
+        const current = demoPosts.find(row => row.id === Number(edit[1]) && row.community_id === cid && row.author.id === user.id);
+        return current ? savePost(await readBody(init), current) : jsonResponse({}, 404);
+      }
+      const commentChange = sub.match(/^\/feed\/comments\/(\d+)\/visibility$/);
+      if (commentChange && method === 'PUT') {
+        const id = Number(commentChange[1]);
+        if (!demoPosts.some(post => post.community_id === cid && commentsFor(post.id).some(row => row.id === id))) return jsonResponse({}, 404);
+        (st.hiddenComments ??= {})[id] = Boolean((await readBody(init)).hidden);
+        saveState(st);
+        return jsonResponse({ ok: true });
+      }
       const visibilityChange = sub.match(/^\/feed\/posts\/(\d+)\/visibility$/);
       if (visibilityChange && method === 'PUT') {
         st.hiddenPosts = { ...st.hiddenPosts, [visibilityChange[1]]: (await readBody(init)).hidden };
@@ -690,10 +743,10 @@
         return jsonResponse({ ok: true });
       }
       if (sub === '/feed/moderation' || sub === '/feed') {
-        const posts = (st.posts || defaultPosts).map(row => ({ ...row, reactions: st.reactions?.[row.id] || row.reactions, comment_count: row.comment_count + (st.commentsByPost?.[row.id]?.length || 0), hidden: Boolean(st.hiddenPosts?.[row.id]) }));
+        const posts = demoPosts.filter(post => post.community_id === cid).map(row => ({ ...row, reactions: st.reactions?.[row.id] || row.reactions, comment_count: row.comment_count + (st.commentsByPost?.[row.id]?.length || 0), hidden: Boolean(st.hiddenPosts?.[row.id]) }));
         const data = posts.filter(row => (!q.get('post_id') || row.id===Number(q.get('post_id'))) && matches(row.body, row.author.name) && (!q.get('visibility') || row.hidden === (q.get('visibility') === 'hidden')));
         return jsonResponse({ ...resultPage(data), types, tags, can_configure: true, moderation_counts: {
-          hidden_posts: posts.filter(row => row.hidden).length, hidden_comments: 0,
+          hidden_posts: posts.filter(row => row.hidden).length, hidden_comments: posts.flatMap(post => commentsFor(post.id)).filter(row => row.hidden).length,
         } });
       }
       const feedRestrictionMatch = sub.match(/^\/feed\/members\/(\d+)\/restriction$/);
@@ -711,7 +764,7 @@
       }
       if (sub.match(/^\/feed\/\d+\/comments$/)) {
         const id = Number(sub.split('/')[2]);
-        return jsonResponse(resultPage([...(id === 1 ? comments : []), ...(st.commentsByPost?.[id] || [])]));
+        return jsonResponse(resultPage(commentsFor(id)));
       }
       if (sub === '/profile-reports' || sub === '/feed/reports') return jsonResponse({ ...page, report_count: 0, pending_count: 0 });
       if (sub === '/materials/1/pricing' || /^\/materials\/\d+\/pricing$/.test(sub)) return jsonResponse({ editable: true, paid: false, tariff: null });
@@ -822,7 +875,7 @@
       status: st.status || null,
       going_count: 3 + going,
       maybe_count: 1 + Number(st.status === 'maybe'),
-      remaining: 9 - going,
+      remaining: eventObj.capacity - (3 + going),
       capacity: 15,
       full: false,
       rsvp_available: true,
@@ -838,22 +891,21 @@
     const [label, href] = actions[st.goal] || [];
     const ownProfile = { user_id: 12, community_id: 1, photo_url: null, display_name: 'Родион Проводин', biography: 'Продуктовый дизайнер и основатель КлабХаба.', city: 'Москва', niche: 'Дизайн', profession: 'Product Designer', competencies: ['Продуктовая стратегия', 'UX-дизайн', 'Рост'], help: 'Помогу с продуктовым дизайном и архитектурой Mini App.', request: 'Обмен опытом по запуску и росту закрытых сообществ.', links: ['https://t.me/rodion_ux'], matching_visible: true, matching_hidden: false, telegram_contact: '@rodion_ux' };
     const currentProfile = st.profile ? { ...ownProfile, ...st.profile } : ownProfile;
-    const postList = (Array.isArray(st.posts) && st.posts.length ? st.posts : defaultPosts).filter(item=>!st.hiddenPosts?.[item.id]).map((item) => {
-      item = {...item, reactions:st.reactions?.[item.id] || item.reactions};
-      const extra = st.commentsByPost?.[item.id]?.length || 0;
-      return extra ? { ...item, comment_count: (item.comment_count || 0) + extra } : item;
-    });
+    const postList = demoPosts.filter(item => !st.hiddenPosts?.[item.id]).map(item => ({
+      ...item, reactions: st.reactions?.[item.id] || item.reactions,
+      comment_count: commentsFor(item.id).filter(row => !row.hidden).length,
+    }));
     const commentMatch = p.match(/\/feed\/(\d+)\/comments(?:\/(\d+))?$/);
     if (commentMatch) {
       const pid = Number(commentMatch[1]);
       const cidNum = commentMatch[2] ? Number(commentMatch[2]) : null;
-      const baseComments = pid === 1 ? comments : [];
+      if (!postList.some(post => post.id === pid)) return jsonResponse({}, 404);
       const extraComments = st.commentsByPost?.[pid] || [];
-      const allComments = [...baseComments, ...extraComments];
+      const allComments = commentsFor(pid).filter(row => !row.hidden);
       if (method === 'POST') {
         const body = await readBody(init);
         const created = {
-          id: 900 + allComments.length + 1,
+          id: Math.max(900, st.lastCommentId || 0, ...Object.values(st.commentsByPost || {}).flat().map(row => row.id)) + 1,
           post_id: pid,
           body: String(body.body || '').trim(),
           body_marks: body.body_marks || [],
@@ -863,7 +915,7 @@
           author: { id: user.id, name: currentProfile.display_name, profession: currentProfile.profession },
         };
         const nextByPost = { ...(st.commentsByPost || {}), [pid]: [...extraComments, created] };
-        saveState({ ...st, commentsByPost: nextByPost });
+        saveState({ ...st, lastCommentId: created.id, commentsByPost: nextByPost });
         return jsonResponse({ comment: created });
       }
       if (method === 'DELETE' && cidNum) {
@@ -891,8 +943,8 @@
         recommendation_subject: st.goal === 'event' ? { ...eventObj, kind: 'event' } : null,
       });
     }
-    const isMineEvents = q.get('tab') === 'mine' || q.get('scope') === 'mine';
-    const filterKind = q.get('filter') || 'all';
+    const isMineEvents = q.get('mine') === '1' || q.get('tab') === 'mine' || q.get('scope') === 'mine';
+    const filterKind = q.get('participants') === '1' ? 'participants' : q.get('free') === '1' ? 'free' : q.get('format') || q.get('filter') || 'all';
     const visibleEvents = [eventObj].filter((ev) => {
       if (isMineEvents && rsvp.status !== 'going' && rsvp.status !== 'maybe') return false;
       if (filterKind === 'free') return (ev.price_minor || 0) === 0;
@@ -931,11 +983,16 @@
     }
     if (/\/offers\/\d+\/view$/.test(p) && method === 'POST') return jsonResponse({ ok: true });
     if (/\/offers\/\d+\/leads$/.test(p) && method === 'POST') {
-      saveState({ ...st, offerApplied: true });
+      const id = Number(p.split('/').at(-2));
+      if (participantOffer?.id !== id) return jsonResponse({}, 404);
+      if (!offerLeads(id).some(row => row.user_id === user.id)) {
+        (st.applications ??= {})[id] = new Date().toISOString();
+        saveState(st);
+      }
       return jsonResponse({ applied: true });
     }
     if (p.endsWith('/offer') || /\/offers\/\d+$/.test(p)) {
-      return jsonResponse({ offer: participantOffer, applied: Boolean(st.offerApplied), purchased: false, purchase_available: false });
+      return jsonResponse({ offer: participantOffer, applied: Boolean(participantOffer && offerLeads(participantOffer.id).some(row => row.user_id === user.id)), purchased: false, purchase_available: false });
     }
     if (/\/request-results\/\d+\/confirm$/.test(p) && method === 'POST') return jsonResponse({ ok: true });
     if (p.endsWith('/request-results')) return jsonResponse(resultPage([]));
@@ -960,8 +1017,9 @@
     }
     if (p.endsWith('/profile/comments')) {
       const myComments = Object.entries(st.commentsByPost || {}).flatMap(([postIdStr, items]) => {
-        const targetPost = postList.find((pt) => String(pt.id) === postIdStr) || postList[0];
-        return (items || []).map((c) => ({
+        const targetPost = postList.find((pt) => String(pt.id) === postIdStr);
+        if (!targetPost) return [];
+        return (items || []).filter(c => !st.hiddenComments?.[c.id]).map((c) => ({
           id: c.id,
           post_id: Number(postIdStr),
           body: c.body,
@@ -1121,24 +1179,7 @@
       saveState(st);
       return jsonResponse({post:{...post,reactions:st.reactions[post.id]}});
     }
-    if (p.endsWith('/feed') && method === 'POST') {
-      const data = await readBody(init);
-      const post = {
-        ...defaultPosts[0],
-        ...data,
-        id: 100 + (st.posts || defaultPosts).length,
-        type: types.find((t) => t.id === Number(data.type_id)) || types[0],
-        author: { id: user.id, name: currentProfile.display_name, profession: currentProfile.profession },
-        tags: tags.filter((t) => data.tag_ids?.includes(t.id)),
-        attachments: [],
-        reactions: [],
-        comment_count: 0,
-        created_at: new Date().toISOString(),
-      };
-      st.posts = [post, ...(st.posts || defaultPosts)];
-      saveState(st);
-      return jsonResponse({ post });
-    }
+    if (p.endsWith('/feed') && method === 'POST') return savePost(await readBody(init));
     if (p.endsWith('/feed')) {
       return jsonResponse({
         types, tags,
@@ -1147,7 +1188,8 @@
     }
     if (/feed\/\d+$/.test(p)) {
       const id = Number(p.split('/').pop());
-      return jsonResponse({ post: postList.find((post) => post.id === id) || postList[0] });
+      const post = postList.find(item => item.id === id);
+      return post ? jsonResponse({ post }) : jsonResponse({ message: 'Публикация недоступна.' }, 404);
     }
     return jsonResponse({ ...page, items: [], credentials: [] });
   };
