@@ -51,7 +51,12 @@
     'author-finance': '/admin/finance?community_id=1',
   };
 
-  const STORE_KEY = 'clubhub_tma_demo_state_v2';
+  // Keep the paid demo separate from existing free accounts, drafts and RSVPs.
+  const launchParams = new URLSearchParams(location.search);
+  const paidRoutes = new Map([['paid-offer','offer'],['paid-club','verified'],['paid-events','events'],['paid-material','material-detail']]);
+  const start = launchParams.get('to') || launchParams.get('tgWebAppStartParam') || '';
+  const paidMeeting = launchParams.get('case') === 'paid' || paidRoutes.has(start);
+  const STORE_KEY = 'clubhub_tma_demo_state_v2' + (paidMeeting ? ':paid:' + (paidRoutes.get(start) || start) : '');
   let memState = { logged: false, verified: false, profile_state: 'unstarted', goal: null, profile: null, status: null, posts: null, phone: null, last_path: null };
   function loadState() {
     try {
@@ -91,8 +96,7 @@
   const loc = new URL(window.location.href);
   const path = loc.pathname.replace(/\/index\.html$/, '').replace(/\/+$/, '') || '/';
   const sp = loc.searchParams;
-  const tgStart = sp.get('tgWebAppStartParam') || '';
-  const toParam = sp.get('to') || tgStart;
+  const toParam = paidRoutes.get(start) || start;
   const hasExplicitTarget = Boolean(toParam && Object.prototype.hasOwnProperty.call(routes, toParam));
 
   let entryKey = null;
@@ -132,7 +136,10 @@
         if (returning) sessionStorage.setItem('edplace-explicit-logout', 'true');
         else sessionStorage.removeItem('edplace-explicit-logout');
       } catch {}
-      window.history.replaceState(null, '', routes[entryKey] + launch);
+      const receipt = paidMeeting && entryKey === 'events' && existing.extraPayments?.find(item =>
+        item.kind === 'event' && item.subject_id === 42 && String(item.id) === sp.get('receipt'));
+      const destination = receipt ? base + '/events/42?payment_id=' + receipt.id : routes[entryKey];
+      window.history.replaceState(null, '', destination + launch);
     }
   }
 
@@ -160,6 +167,9 @@
     comment_count: i === 0 ? comments.length : 0,
     reactions: [{ emoji: '👍', count: 3, mine: false }, { emoji: '❤️', count: 1, mine: false }],
   }));
+  const paidClub = paidMeeting && ['start','verified'].includes(entryKey);
+  const plans = [1,3].map((n,i)=>({id:i+1,kind:'subscription', subject_id:1, title:i?'Клуб на три месяца':'Клуб на месяц', period_months:n, amount_minor:i?1190000:490000, one_time:true, active:true}));
+
   const eventObj = {
     id: 42,
     community_id: 1,
@@ -168,7 +178,8 @@
     starts_at: '2027-01-18T15:00:00Z',
     tz: 'Europe/Moscow',
     format: 'online',
-    price_minor: 0,
+    price_minor: paidMeeting ? 150000 : 0,
+    going_day_reminder: true, going_hour_reminder: true, maybe_day_reminder: true,
     currency: 'RUB',
     stream_url: 'https://example.test/stream',
     capacity: 15,
@@ -178,7 +189,8 @@
   const page = { data: [], current_page: 1, last_page: 1, total: 0, per_page: 20 };
   const community = {
     ...club,
-    access_mode: 'free',
+    access_mode: paidClub?'paid':'free',
+    tariffs: paidClub?plans:[],
     branding: {},
     positioning: {
       transformation: 'Закрытый клуб для тех, кто развивает цифровые продукты. Обсуждаем гипотезы, делимся результатами экспериментов и вместе ищем точки роста. Каждую неделю разбираем задачи участников с приглашёнными экспертами.',
@@ -358,8 +370,10 @@
       access_mode: 'free',
       purchase_documents: documents,
       tariffs: [
+        ...(paidMeeting && q.get('kind') === 'material' ? [{ id: 8, kind:'material',subject_id:1, title:'Чек-лист запуска Telegram Mini App',amount_minor:85000, active:true }] : []),
+        ...(paidMeeting && q.get('kind') === 'event' ? [{ id: 'event:42', kind: 'event', subject_id: 42, subject_title: eventObj.title, amount_minor: eventObj.price_minor, active: true }] : []),
         { id: 1, kind: 'subscription', subject_id: 1, title: 'Клуб на месяц', subject_title: club.name, amount_minor: 490000, currency: 'RUB', period_months: 1, active: true, one_time: false },
-        { id: 2, kind: 'offer', subject_id: 1, title: 'Индивидуальный продуктовый разбор', subject_title: 'Индивидуальный продуктовый разбор', amount_minor: 1500000, currency: 'RUB', period_months: null, active: true, one_time: true },
+        { id: 2, kind: 'offer', subject_id: 1, title: 'Индивидуальный продуктовый разбор', subject_title: 'Индивидуальный продуктовый разбор', amount_minor: paidMeeting?400000:1500000, offer_version:'a'.repeat(64), offer_terms:'По предварительной записи · онлайн в Zoom / Телемост', currency: 'RUB', period_months: null, active: true, one_time: true },
       ],
       payments: [
         ...(st.extraPayments || []),
@@ -382,6 +396,25 @@
         created_at: new Date().toISOString(),
         period_end: body.kind === 'subscription' ? '2027-02-14T11:20:00Z' : null,
       };
+      if (paidMeeting && body.kind === 'material') {
+        if (body.accepted_amount_minor !== 85000 || body.subject_id !== 1) return jsonResponse({},409);
+        Object.assign(created,{status:'pending',fulfillment_status:'pending'});
+      }
+      if (paidMeeting && body.kind === 'offer') {
+        if (body.accepted_amount_minor!==400000 || body.accepted_offer_version!=='a'.repeat(64)) return jsonResponse({},409);
+        Object.assign(created,{status:'pending',fulfillment_status:'pending'});
+      }
+      if(paidClub && body.entry_checkout){
+        const plan=plans.find(x=>x.id===body.accepted_tariff_id);
+        if (!plan || plan.amount_minor!==body.accepted_amount_minor || plan.period_months!==body.accepted_period_months) return jsonResponse({},409);
+        Object.assign(created,{status:'pending',fulfillment_status:'pending',entry_return:join+'?payment_id='+created.id});
+      }
+      if (body.kind === 'event') {
+        if (!paidMeeting || body.accepted_amount_minor !== eventObj.price_minor) return jsonResponse({}, 409);
+        created.status = 'pending';
+        created.fulfillment_status = 'pending';
+        created.confirmation_url = 'https://rodion-ux.github.io/tma/?v=54&to=events&case=paid&receipt=' + created.id;
+      }
       saveState({ ...st, extraPayments: [created, ...(st.extraPayments || [])] });
       return jsonResponse(created);
     }
@@ -393,6 +426,16 @@
         { id: 901, kind: 'subscription', subject_id: 1, amount_minor: 490000, period_months: 1, status: 'succeeded', fulfillment_status: 'completed', created_at: '2026-12-14T11:20:00Z', period_end: '2027-01-14T11:20:00Z' },
       ];
       const found = allPayments.find((item) => item.id === pid) || allPayments[0];
+      if (paidMeeting && found.status === 'pending') {
+        found.checks = (found.checks || 0) + 1;
+        if (found.checks > 1) {
+          found.status = 'succeeded';
+          found.fulfillment_status = 'completed';
+          if(found.kind==='event')st.status = 'going';
+          if(found.entry_return){found.onward={href:join+'?activation=goal'};st.entryPurchased=true;}
+        }
+        saveState(st);
+      }
       return jsonResponse({
         payment: found,
         recovery: found.status === 'succeeded' ? 'succeeded' : found.status === 'canceled' ? 'canceled' : 'active',
@@ -942,7 +985,10 @@
       saveState(st);
       return jsonResponse({ destination: home });
     }
-    if (p === '/api/participant/entry/product' && st.verified && !q.has('show_activation')) {
+    if(p=== '/api/participant/entry/product' && paidClub && !st.entryPurchased && st.verified && !q.has('show_activation')){
+       return jsonResponse({ community,mode:'paid',positioning:community.positioning,branding:{},access:'payment_required',existing_participant:false,activation_allowed:false,verified_email:st.viaTelegram?null:user.email,documents:documents.map(d=>({...d,accepted:true})),checkout:{options:plans, pending_payment_id:st.extraPayments?.find(x=>x.entry_return && x.status==='pending')?.id,auto_renew:false}});
+    }
+    if (p === '/api/participant/entry/product' && !st.entryPurchased && st.verified && !q.has('show_activation')) {
       if (method === 'POST') return jsonResponse({ community_id: 1, destination: join + '?activation=goal' });
       return jsonResponse({
         community,
@@ -988,8 +1034,15 @@
       remaining: eventObj.capacity - (3 + going),
       capacity: 15,
       full: false,
-      rsvp_available: true,
+      rsvp_available: !paidMeeting || !!st.extraPayments?.some(x=>x.kind === 'event' && x.status === 'succeeded'),
+      reminder_attention: ['going','maybe'].includes(st.status) && !paidMeeting ?
+        (st.notifPref === 'disabled' ? 'telegram_disabled' : st.notifCats?.events === false ? 'community_disabled' : null) : null,
     };
+    if (p.endsWith('/events/42/participants')) {
+      const people = ['Дарья Смирнова','Иван Петров','Анна Соколова'].map((name,i)=>({name,id:i+2,user_id:i+2}));
+      if (going) people.push({name:user.name,id:user.id,user_id:user.id});
+      return jsonResponse(resultPage(people));
+    }
     const actions = {
       networking: ['Посмотреть участников', '/members'],
       help: ['Создать запрос', '/feed?compose=request'],
@@ -999,7 +1052,7 @@
       offer: ['Посмотреть предложение', '/offer'],
     };
     const [label, href] = actions[st.goal] || [];
-    const ownProfile = { user_id: 12, community_id: 1, photo_url: null, display_name: 'Родион Проводин', biography: 'Продуктовый дизайнер и основатель КлабХаба.', city: 'Москва', niche: 'Дизайн', profession: 'Product Designer', competencies: ['Продуктовая стратегия', 'UX-дизайн', 'Рост'], help: 'Помогу с продуктовым дизайном и архитектурой Mini App.', request: 'Обмен опытом по запуску и росту закрытых сообществ.', links: ['https://t.me/rodion_ux'], matching_visible: true, matching_hidden: false, telegram_contact: '@rodion_ux' };
+    const ownProfile = { user_id: 12, community_id: 1, photo_url: null, display_name: 'Родион Проводин', biography: 'Продуктовый дизайнер и основатель КлабХаба.', city: 'Москва', niche: 'Дизайн', profession: 'Product Designer', competencies: ['Продуктовая стратегия', 'UX-дизайн', 'Рост'], help: 'Помогу с продуктовым дизайном и архитектурой Mini App.', request: 'Обмен опытом по запуску и росту закрытых сообществ.', links: ['https://portfolio.example.test'], matching_visible: true, matching_hidden: false, telegram_contact: '@rodion_ux' };
     const currentProfile = st.profile ? { ...ownProfile, ...st.profile } : ownProfile;
     const postList = demoPosts.filter(item => !st.hiddenPosts?.[item.id]).map(item => ({
       ...item, reactions: st.reactions?.[item.id] || item.reactions,
@@ -1111,7 +1164,7 @@
       return jsonResponse({ applied: true });
     }
     if (p.endsWith('/offer') || /\/offers\/\d+$/.test(p)) {
-      return jsonResponse({ offer: participantOffer, applied: Boolean(participantOffer && offerLeads(participantOffer.id).some(row => row.user_id === user.id)), purchased: false, purchase_available: false });
+      return jsonResponse({ offer: participantOffer, applied: !paidMeeting && Boolean(participantOffer && offerLeads(participantOffer.id).some(row => row.user_id === user.id)), purchased: paidMeeting && Boolean(st.extraPayments?.some(x=>x.kind==='offer' && x.status==='succeeded' && x.subject_id===participantOffer?.id)), purchase_available: paidMeeting });
     }
     if (/\/request-results\/\d+\/confirm$/.test(p) && method === 'POST') return jsonResponse({ ok: true });
     if (p.endsWith('/request-results')) return jsonResponse(resultPage([]));
@@ -1192,8 +1245,18 @@
       if (!match) return jsonResponse({},404);
       return jsonResponse({match:{id:match.id,profile:match.participant}, starter:'Привет! Мы познакомились в клубе. Давай обсудим твой запрос?', telegram_url:match.participant.links.find(url=>url.startsWith('https://t.me/')) || null});
     }
-    if (p.endsWith('/rituals')) return jsonResponse({ rituals: [], can_moderate: false, can_propose: false });
-    if (p.endsWith('/event-proposals')) return jsonResponse({ proposals: [], can_moderate: false });
+    if (p.endsWith('/rituals')) return jsonResponse({ rituals: [], can_moderate: false, can_propose: sp.get('case') !== 'restricted' });
+    if (p.endsWith('/event-proposals') && method === 'POST') {
+      st.proposal = { ...await readBody(init), id: 91, status: 'draft' };
+      saveState(st);
+      return jsonResponse({proposal:st.proposal});
+    }
+    if (p.endsWith('/event-proposals/91/submit') && st.proposal) {
+      st.proposal.status = 'submitted';
+      saveState(st);
+      return jsonResponse({proposal:st.proposal});
+    }
+    if (p.endsWith('/event-proposals')) return jsonResponse({ proposals: st.proposal?[st.proposal]:[], can_moderate: false });
     const curriculumCompletionMatch = p.match(/\/curriculum\/(\d+)\/completion$/);
     if (curriculumCompletionMatch) {
       const periodId = Number(curriculumCompletionMatch[1]);
@@ -1215,6 +1278,11 @@
         can_configure: false,
         featured_materials: [{ id: 1, title: libraryMaterials[0].title }],
       });
+    }
+    if(paidMeeting){
+      const unlocked=st.extraPayments?.some(x=>x.kind==='material' && x.status==='succeeded' && x.subject_id===1);
+      Object.assign(libraryMaterials[0],{is_paid:true, price_minor:85000, purchase_required:!unlocked, purchase_available:true, currency:'RUB'});
+      if(!unlocked)libraryMaterials[0].body=null;
     }
     if (p.endsWith('/materials/resume')) return jsonResponse({ resume: null });
     if (p.endsWith('/materials/categories')) return jsonResponse({ data: ['Запуск', 'Исследования', 'Рост', 'Разборы'], current_page: 1, last_page: 1, total: 4 });
