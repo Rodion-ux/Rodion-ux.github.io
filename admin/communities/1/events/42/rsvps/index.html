@@ -11,18 +11,18 @@
     history.replaceState(null, '', '/admin/communities/1/events/42/rsvps' + location.search + location.hash);
     window.addEventListener("error", function (e) {
       var t = e && e.target;
-      if (t && (t.tagName === "SCRIPT" || t.tagName === "LINK") && !sessionStorage.getItem("ch_cb60")) {
-        sessionStorage.setItem("ch_cb60", "1");
+      if (t && (t.tagName === "SCRIPT" || t.tagName === "LINK") && !sessionStorage.getItem("ch_cb61")) {
+        sessionStorage.setItem("ch_cb61", "1");
         var u = new URL(location.href);
         u.searchParams.set("_cb", String(Date.now()));
         location.replace(u.toString());
       }
     }, true);
   </script>
-  <link rel="stylesheet" href="/build/assets/app-DqBt-VKr.css">
+  <link rel="stylesheet" href="/build/assets/app-B6X2u80S.css">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="/mock-api.js?v=60"></script>
-  <script type="module" src="/build/assets/app-DXNReBja.js"></script>
+  <script src="/mock-api.js?v=61"></script>
+  <script type="module" src="/build/assets/app-BotF3sM5.js"></script>
 </head>
 <body>
   <div id="app" data-development="false"></div>
