@@ -1,16 +1,19 @@
 {
   "resources/js/app.tsx": {
-    "file": "assets/app-lPhY7-ab.js",
+    "file": "assets/app-D5OF66Jj.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
     "css": [
-      "assets/app-Dlaq0K0z.css"
+      "assets/app-D9ztmgcO.css"
     ],
     "assets": [
       "assets/clubhub-flame-C_XH4Ts1.svg",
       "assets/event-Bfbmq9wm.webp",
       "assets/pdf.worker-CrPmyWIB.js",
+      "assets/payment-confirmed-DgBzECBn.webp",
+      "assets/payment-waiting-l5pAmcbS.webp",
+      "assets/payment-failed-DmQquqS0.webp",
       "assets/people-By49UEkm.webp",
       "assets/help-qihXR4rK.webp",
       "assets/material-Dfi31VD9.webp",
@@ -18,14 +21,13 @@
       "assets/empty-matches-CJxCJsj5.webp",
       "assets/experience-C3QNliNM.webp",
       "assets/offer-De6P09_6.webp",
+      "assets/personal-empty-events-DN6y7ZtL.webp",
       "assets/empty-catalog-Su6KYZwT.webp",
       "assets/empty-swipes-DR_BGm3_.webp",
       "assets/personal-empty-matches-DbBaeHjV.webp",
       "assets/empty-ai-match-CfJMOuzj.webp",
       "assets/dashboard-none-iPBBBXeG.webp",
       "assets/author-results-BfK6Z6H5.webp",
-      "assets/check-B2lCIxrR.webp",
-      "assets/payment-failed-DmQquqS0.webp",
       "assets/empty-mentions-BoPDXrh_.webp",
       "assets/empty-knowledge-5yeuuBQU.webp",
       "assets/author-handshake-BvKzcPTC.webp",
@@ -44,6 +46,7 @@
       "assets/golos-ui-400-normal-CRHVgSaW.woff2",
       "assets/golos-ui-500-normal-ClFF5EQ6.woff2",
       "assets/golos-ui-700-normal-C02RMCvB.woff2",
+      "assets/status-art-2Hi4_nI8.webp",
       "assets/hero-BoYHUmxi.webp",
       "assets/feed-emoji-DWrnihBX.woff2",
       "assets/reactions-CuW2EomH.ttf"
@@ -161,9 +164,17 @@
     "file": "assets/reactions-CuW2EomH.ttf",
     "src": "resources/js/assets/fonts/reactions/reactions.ttf"
   },
+  "resources/js/assets/personal-empty-events.webp": {
+    "file": "assets/personal-empty-events-DN6y7ZtL.webp",
+    "src": "resources/js/assets/personal-empty-events.webp"
+  },
   "resources/js/assets/personal-empty-matches.webp": {
     "file": "assets/personal-empty-matches-DbBaeHjV.webp",
     "src": "resources/js/assets/personal-empty-matches.webp"
+  },
+  "resources/js/assets/status-art.webp": {
+    "file": "assets/status-art-2Hi4_nI8.webp",
+    "src": "resources/js/assets/status-art.webp"
   },
   "resources/js/assets/storefront/help.webp": {
     "file": "assets/help-qihXR4rK.webp",
@@ -177,17 +188,21 @@
     "file": "assets/material-Dfi31VD9.webp",
     "src": "resources/js/assets/storefront/materials.webp"
   },
+  "resources/js/assets/storefront/payment-confirmed.webp": {
+    "file": "assets/payment-confirmed-DgBzECBn.webp",
+    "src": "resources/js/assets/storefront/payment-confirmed.webp"
+  },
   "resources/js/assets/storefront/payment-failed.webp": {
     "file": "assets/payment-failed-DmQquqS0.webp",
     "src": "resources/js/assets/storefront/payment-failed.webp"
   },
+  "resources/js/assets/storefront/payment-waiting.webp": {
+    "file": "assets/payment-waiting-l5pAmcbS.webp",
+    "src": "resources/js/assets/storefront/payment-waiting.webp"
+  },
   "resources/js/assets/storefront/people.webp": {
     "file": "assets/people-By49UEkm.webp",
     "src": "resources/js/assets/storefront/people.webp"
-  },
-  "resources/js/pages/participant/application-art/check.webp": {
-    "file": "assets/check-B2lCIxrR.webp",
-    "src": "resources/js/pages/participant/application-art/check.webp"
   },
   "resources/js/pages/participant/goal-art/event.webp": {
     "file": "assets/event-Bfbmq9wm.webp",
