@@ -448,7 +448,7 @@
         if (!paidMeeting || body.accepted_amount_minor !== eventObj.price_minor) return jsonResponse({}, 409);
         created.status = 'pending';
         created.fulfillment_status = 'pending';
-        created.confirmation_url = 'https://rodion-ux.github.io/tma/?v=59&to=events&case=paid&receipt=' + created.id;
+        created.confirmation_url = 'https://rodion-ux.github.io/tma/?v=60&to=events&case=paid&receipt=' + created.id;
       }
       saveState({ ...st, extraPayments: [created, ...(st.extraPayments || [])] });
       return jsonResponse(created);
