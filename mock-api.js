@@ -450,7 +450,9 @@
         if (!paidMeeting || body.accepted_amount_minor !== eventObj.price_minor) return jsonResponse({}, 409);
         created.status = 'pending';
         created.fulfillment_status = 'pending';
-        created.confirmation_url = 'https://rodion-ux.github.io/tma/?v=61&to=events&case=paid&receipt=' + created.id;
+        created.confirmation_url = (location.hostname === '127.0.0.1' || location.hostname === 'localhost')
+          ? 'https://checkout.example.test/' + created.id
+          : 'https://rodion-ux.github.io/tma/?v=62&to=events&case=paid&receipt=' + created.id;
       }
       saveState({ ...st, extraPayments: [created, ...(st.extraPayments || [])] });
       return jsonResponse(created);
@@ -573,14 +575,18 @@
       return jsonResponse({ post });
     }
     function offerLeads(id) {
+      const leadProfiles = [
+        { photo_url: null, biography: 'Руковожу продуктовой командой в B2B SaaS. Запустила 3 новых направления с нуля до $1M ARR.', city: 'Москва', niche: 'Продукт', competencies: ['Продуктовая стратегия', 'Исследования', 'Рост', 'Юнит-экономика'], request: 'Ищу опыт запуска платных подписок в Telegram Mini App и кейсы удержания.', help: 'Помогу разобрать воронку активации, приоритизацию бэклога и структуру интервью с клиентами.' },
+        { photo_url: null, biography: 'Основатель дизайн-студии и продуктовый дизайнер. Специализируюсь на дизайн-системах и мобильных продуктах.', city: 'Санкт-Петербург', niche: 'Дизайн', competencies: ['UX-дизайн', 'Дизайн-системы', 'Прототипирование'], request: 'Ищу сильного продакта или фаундера для обмена опытом по AI-инструментам.', help: 'Разберу интерфейс вашего продукта, подскажу, как упростить онбординг и поднять конверсию.' },
+      ];
       const list = id === 1 ? ['Дарья Смирнова', 'Иван Петров'].map((display_name, i) => ({
         id: i + 1, user_id: i + 2, display_name, contacts: { email: ['daria@example.test', 'ivan@example.test'][i], telegram: null },
-        created_at: '2026-12-15T10:00:00Z', profile: null,
+        created_at: '2026-12-15T10:00:00Z', profile: leadProfiles[i],
       })) : [];
       const created = st.applications?.[id] ?? (id === 1 && st.offerApplied ? '2026-12-16T10:00:00Z' : null);
       if (created) list.unshift({
         id: id + 2, user_id: user.id, display_name: st.profile?.display_name || user.name,
-        contacts: { email: user.email, telegram: null }, created_at: created, profile: null,
+        contacts: { email: user.email, telegram: null }, created_at: created, profile: st.profile ? { photo_url: st.profile.photo_url || null, biography: st.profile.biography || '', city: st.profile.city || '', niche: st.profile.niche || '', competencies: st.profile.competencies || [], request: st.profile.request || '', help: st.profile.help || '' } : null,
       });
       return list.map(row => ({ ...row, seen_at: st.seenLeads?.[row.id] || null }));
     }
@@ -861,7 +867,7 @@
         return jsonResponse({ data: cid === 1 ? periods : [], progress: { total: 2, completed: 1 }, can_configure: true, featured_materials: [{ id: 1, title: 'Чек-лист запуска Telegram Mini App' }], materials: [{ id: 1, title: 'Чек-лист запуска Telegram Mini App' }], events: [{ id: 42, title: eventObj.title }] });
       }
       if (sub === '/offers' || /^\/offers\/\d+/.test(sub)) {
-        const offer = { id: 1, community_id: cid, title: 'Индивидуальный продуктовый разбор', description: '60 минут разбора вашего продукта 1-на-1.', terms: 'По предварительной записи', status: 'published', published: true, price_minor: 1500000, currency: 'RUB', created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-15T14:20:00Z', ...(st.savedOffer || {}) };
+        const offer = { id: 1, community_id: cid, title: 'Индивидуальный продуктовый разбор', description: '60 минут разбора вашего продукта 1-на-1: воронка активации, онбординг, удержание и монетизация.', terms: 'По предварительной записи · онлайн в Zoom / Телемост', status: 'published', published: true, price_minor: 1500000, currency: 'RUB', created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-15T14:20:00Z', ...(st.savedOffer || {}) };
         const all = (cid === 1 ? [offer, ...(st.extraOffers || [])] : []).map(row => {
           const rows = offerLeads(row.id);
           return { ...row, unread_count: rows.filter(item => !item.seen_at).length, leads_count: rows.length };
@@ -1004,14 +1010,18 @@
       if (sub === '/profile-reports' || sub === '/feed/reports') return jsonResponse({ ...page, report_count: 0, pending_count: 0 });
       if (sub === '/materials/1/pricing' || /^\/materials\/\d+\/pricing$/.test(sub)) return jsonResponse({ editable: true, paid: false, tariff: null });
       if (sub === '/materials' || sub === '/materials/1') {
-        const material = { id: 1, community_id: cid, title: 'Чек-лист запуска Telegram Mini App', description: 'Пошаговая проверка от витрины до первого возврата.', category: 'Запуск', competency_tags: ['Продукт'], featured_month: null, type: 'guide', format: 'article', body: 'Чек-лист', url: null, file_name: null, file_size: null, download_allowed: true, access: 'community', cohort_id: null, status: 'published', created_at: '2026-12-10T11:00:00Z', updated_at: '2026-12-14T11:00:00Z' };
+        const baseMaterial = { id: 1, community_id: cid, title: 'Чек-лист запуска Telegram Mini App', description: 'Пошаговая проверка от витрины и согласий до первого возврата участника в клуб.', category: 'Запуск', competency_tags: ['Продуктовая стратегия', 'UX-дизайн'], featured_month: '2026-12', type: 'start_here', format: 'article', body: '## 1. Первый экран и ценность\nУчастник за 5 секунд понимает, для кого клуб и что он получит после вступления.\n\n## 2. Безболезненный вход\nСократите количество шагов до первого полезного действия и покажите понятную цель.\n\n## 3. Первый возврат\nЗапланируйте ближайшую встречу и закрепите пост знакомства в ленте.', url: null, file_name: null, file_size: null, download_allowed: true, access: 'community', cohort_id: null, status: 'published', created_at: '2026-12-10T11:00:00Z', updated_at: '2026-12-14T11:00:00Z' };
+        const material = { ...baseMaterial, ...(st.savedMaterial || {}) };
         const pricing = { paid: false, editable: true, tariff: null, version: '1' };
         if (method === 'POST' || method === 'PUT') {
           const body = await readBody(init);
-          return jsonResponse({ material: { ...material, ...body, updated_at: new Date().toISOString() }, pricing });
+          const nextMaterial = { ...material, ...body, updated_at: new Date().toISOString() };
+          st.savedMaterial = nextMaterial;
+          saveState(st);
+          return jsonResponse({ material: nextMaterial, pricing });
         }
         if (sub === '/materials/1') return jsonResponse({ material, pricing });
-        return jsonResponse({ ...page, data: [material], total: 1, categories: [], can_manage: true, can_configure: true, competency_suggestions: ['Продуктовая стратегия', 'Исследования'] });
+        return jsonResponse({ ...page, data: [material], total: 1, categories: ['Запуск', 'Исследования', 'Рост', 'Разборы'], can_manage: true, can_configure: true, competency_suggestions: ['Продуктовая стратегия', 'Исследования', 'UX-дизайн'] });
       }
       if (sub === '/legal-documents') {
         if (method === 'POST') {
@@ -1267,7 +1277,7 @@
       { user_id: 5, community_id: 1, photo_url: null, display_name: 'Максим Орлов', biography: 'Технический директор и сооснователь EdTech-стартапа. Собираю быстрые MVP и AI-агентов.', city: 'Екатеринбург', niche: 'Разработка', profession: 'CTO / Co-founder', competencies: ['Архитектура', 'AI-продукты', 'MVP'], help: 'Подскажу, как быстро проверить гипотезу без переписывания бэкенда и выбрать стек.', request: 'Ищу контакты экспертов по B2B-продажам и корпоративным пилотам.', links: ['https://t.me/max_cto'], matching_visible: true, matching_hidden: false, telegram_contact: '@max_cto' },
     ];
     const libraryMaterials = [
-      { id: 1, community_id: 1, title: 'Чек-лист запуска Telegram Mini App', description: 'Пошаговая проверка от витрины и согласий до первого возврата участника в клуб.', category: 'Запуск', competency_tags: ['Продуктовая стратегия', 'UX-дизайн'], featured_month: '2026-12', type: 'start_here', format: 'article', body: '## 1. Первый экран и ценность\nУчастник за 5 секунд понимает, для кого клуб и что он получит после вступления.\n\n## 2. Безболезненный вход\nСократите количество шагов до первого полезного действия и покажите понятную цель.\n\n## 3. Первый возврат\nЗапланируйте ближайшую встречу и закрепите пост знакомства в ленте.', url: null, file_name: null, file_size: null, download_allowed: true, access: 'community', cohort_id: null, status: 'published', saved: true, created_at: '2026-12-10T11:00:00Z', updated_at: '2026-12-14T11:00:00Z' },
+      { id: 1, community_id: 1, title: 'Чек-лист запуска Telegram Mini App', description: 'Пошаговая проверка от витрины и согласий до первого возврата участника в клуб.', category: 'Запуск', competency_tags: ['Продуктовая стратегия', 'UX-дизайн'], featured_month: '2026-12', type: 'start_here', format: 'article', body: '## 1. Первый экран и ценность\nУчастник за 5 секунд понимает, для кого клуб и что он получит после вступления.\n\n## 2. Безболезненный вход\nСократите количество шагов до первого полезного действия и покажите понятную цель.\n\n## 3. Первый возврат\nЗапланируйте ближайшую встречу и закрепите пост знакомства в ленте.', url: null, file_name: null, file_size: null, download_allowed: true, access: 'community', cohort_id: null, status: 'published', saved: true, created_at: '2026-12-10T11:00:00Z', updated_at: '2026-12-14T11:00:00Z', ...(st.savedMaterial || {}) },
       { id: 2, community_id: 1, title: 'Шаблон интервью с пользователями (CustDev)', description: 'Готовые вопросы, которые помогают вскрыть реальную боль без наводящих подсказок.', category: 'Исследования', competency_tags: ['Исследования', 'Продукт'], featured_month: null, type: 'template', format: 'article', body: '## Структура интервью на 25 минут\n1. Контекст последней задачи (без упоминания вашего решения).\n2. Что пошло не так и сколько времени/денег потеряли.\n3. Как решают проблему сейчас и за что уже платят.', url: null, file_name: null, file_size: null, download_allowed: true, access: 'community', cohort_id: null, status: 'published', saved: false, created_at: '2026-12-09T16:30:00Z', updated_at: '2026-12-12T16:30:00Z' },
       { id: 3, community_id: 1, title: 'Гайд: как поднять активацию в первую неделю', description: 'Разбор 7 механик онбординга: выбор цели, быстрый профиль и первый мэтч.', category: 'Рост', competency_tags: ['Рост', 'Retention'], featured_month: null, type: 'guide', format: 'article', body: '## Главный принцип\nНе просите заполнить 15 полей сразу — сначала дайте выбрать цель и покажите, зачем заполнять профиль.', url: null, file_name: null, file_size: null, download_allowed: true, access: 'community', cohort_id: null, status: 'published', saved: false, created_at: '2026-12-08T14:00:00Z', updated_at: '2026-12-11T10:00:00Z' },
       { id: 4, community_id: 1, title: 'Запись разбора: метрики и экономика подписок', description: 'Живой разбор 3 кейсов участников клуба с цифрами конверсии и churn.', category: 'Разборы', competency_tags: ['Юнит-экономика', 'Продуктовая стратегия'], featured_month: null, type: 'recording', format: 'link', body: null, url: 'https://example.test/watch/metrics-review', file_name: null, file_size: null, download_allowed: false, access: 'community', cohort_id: null, status: 'published', saved: false, created_at: '2026-12-05T18:00:00Z', updated_at: '2026-12-06T09:00:00Z' },
