@@ -409,8 +409,10 @@
       tariffs: [
         ...(paidMeeting && q.get('kind') === 'material' ? [{ id: 8, kind:'material',subject_id:1, title:'Чек-лист запуска Telegram Mini App',amount_minor:85000, active:true }] : []),
         ...(paidMeeting && q.get('kind') === 'event' ? [{ id: 'event:42', kind: 'event', subject_id: 42, subject_title: eventObj.title, amount_minor: eventObj.price_minor, active: true }] : []),
-        { id: 1, kind: 'subscription', subject_id: 1, title: 'Клуб на месяц', subject_title: club.name, amount_minor: 490000, currency: 'RUB', period_months: 1, active: true, one_time: false },
-        { id: 2, kind: 'offer', subject_id: 1, title: 'Индивидуальный продуктовый разбор', subject_title: 'Индивидуальный продуктовый разбор', amount_minor: paidMeeting?400000:1500000, offer_version:'a'.repeat(64), offer_terms:'По предварительной записи · онлайн в Zoom / Телемост', currency: 'RUB', period_months: null, active: true, one_time: true },
+        { id: 1, kind: 'subscription', subject_id: 1, title: 'Клуб на месяц', subject_title: club.name, amount_minor: 490000, currency: 'RUB', period_months: 1, active: true, one_time: false, auto_renew: !st.subCanceled },
+        ...(paidMeeting
+          ? [{ id: 2, kind: 'offer', subject_id: 1, title: 'Индивидуальный продуктовый разбор', subject_title: 'Индивидуальный продуктовый разбор', amount_minor: 400000, offer_version:'a'.repeat(64), offer_terms:'По предварительной записи · онлайн в Zoom / Телемост', currency: 'RUB', period_months: null, active: true, one_time: true }]
+          : [{ id: 9, kind: 'material', subject_id: 9, title: 'Запись воркшопа по юнит-экономике', subject_title: 'Запись воркшопа по юнит-экономике', amount_minor: 290000, currency: 'RUB', period_months: null, active: true, one_time: true }]),
       ],
       payments: [
         ...(st.extraPayments || []),
@@ -452,7 +454,7 @@
         created.fulfillment_status = 'pending';
         created.confirmation_url = (location.hostname === '127.0.0.1' || location.hostname === 'localhost')
           ? 'https://checkout.example.test/' + created.id
-          : 'https://rodion-ux.github.io/tma/?v=62&to=events&case=paid&receipt=' + created.id;
+          : 'https://rodion-ux.github.io/tma/?v=' + (new URLSearchParams(location.search).get('v') || '63') + '&to=events&case=paid&receipt=' + created.id;
       }
       saveState({ ...st, extraPayments: [created, ...(st.extraPayments || [])] });
       return jsonResponse(created);
@@ -1239,7 +1241,7 @@
       terms: 'По предварительной записи · онлайн в Zoom / Телемост',
       status: 'published',
       published: true,
-      price_minor: 1500000,
+      price_minor: paidMeeting ? 400000 : null,
       currency: 'RUB',
       created_at: '2026-12-01T10:00:00Z',
       updated_at: '2026-12-15T14:20:00Z',
