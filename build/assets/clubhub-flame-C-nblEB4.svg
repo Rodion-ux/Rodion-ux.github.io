@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" fill="none">
+  <title>Живо</title>
+  <defs>
+    <linearGradient id="clubhub-flame-grad" x1="56" y1="6" x2="45" y2="94" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF9625" />
+      <stop offset="46%" stop-color="#FF4B55" />
+      <stop offset="76%" stop-color="#FF2465" />
+      <stop offset="100%" stop-color="#FF0878" />
+    </linearGradient>
+  </defs>
+  <path fill="url(#clubhub-flame-grad)" d="M51.9 7C66.8 23.6 80.8 43.2 80.8 62.1A30.8 30.8 0 0 1 19.2 62.1C19.2 49.4 25.1 38.1 32.9 26.5C37.9 33.4 42.4 38.4 46.8 42.1C45.7 30.8 46.8 18.4 51.9 7Z" />
+  <path d="M36.8 67.6Q50 79.4 63.2 67.6" stroke="#FFFFFF" stroke-width="6.4" stroke-linecap="round" fill="none" />
+</svg>

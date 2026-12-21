@@ -1,14 +1,14 @@
 {
   "resources/js/app.tsx": {
-    "file": "assets/app-Cv0gyZFc.js",
+    "file": "assets/app-D2moP8Ef.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
     "css": [
-      "assets/app--7N4aBfA.css"
+      "assets/app-DrJvkuVO.css"
     ],
     "assets": [
-      "assets/clubhub-flame-C_XH4Ts1.svg",
+      "assets/clubhub-flame-C-nblEB4.svg",
       "assets/event-Bfbmq9wm.webp",
       "assets/pdf.worker-CrPmyWIB.js",
       "assets/payment-confirmed-DgBzECBn.webp",
@@ -97,7 +97,7 @@
     "src": "resources/js/assets/author-wallet.webp"
   },
   "resources/js/assets/clubhub-flame.svg": {
-    "file": "assets/clubhub-flame-C_XH4Ts1.svg",
+    "file": "assets/clubhub-flame-C-nblEB4.svg",
     "src": "resources/js/assets/clubhub-flame.svg"
   },
   "resources/js/assets/crm-access-shield.webp": {

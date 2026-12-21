@@ -422,7 +422,7 @@
   var authLongPolicyUrl = 'https://example.test/legal/personal-data/redakciya-dekabr/polnyj-tekst-soglasiya-na-obrabotku-dannyh-uchastnikov-klubov1'; // exactly 120 characters, one unbroken word
   var authPlatformDocuments = [
     { id: 1, kind: 'terms', version: 1, content: [
-      'Пользовательское соглашение платформы КлабХаб для участников и авторов закрытых сообществ: доступ, оплата и модерация',
+      'Пользовательское соглашение платформы Живо для участников и авторов закрытых сообществ: доступ, оплата и модерация',
       '',
       '1. Общие положения',
       'Соглашение регулирует использование платформы участниками и авторами сообществ. Текст подготовлен для демонстрационного стенда и не является офертой.',
@@ -9545,7 +9545,7 @@
   }
   function comLeadEmail(uid) { var u = userById(uid); return uid === CURRENT_USER_ID ? (MODE.loginEmail || CURRENT_EMAIL) : (u ? u.email : null); }
   function comLeadRow(state, cid, lead) { // CommunityOfferController.php:178-187; invented handles on a reserved host (a t.me one could be a real person); one lead signed in with a phone and has no email
-    return { id: lead.id, user_id: lead.user_id, created_at: lead.created_at, seen_at: lead.seen_at || null, display_name: comLeadName(state, cid, lead.user_id), contacts: { telegram: 'https://telegram.example.test/clubhub_demo_' + lead.user_id, email: lead.user_id === 17 ? null : comLeadEmail(lead.user_id) } };
+    return { id: lead.id, user_id: lead.user_id, created_at: lead.created_at, seen_at: lead.seen_at || null, display_name: comLeadName(state, cid, lead.user_id), contacts: { telegram: 'https://telegram.example.test/zhivo_demo_' + lead.user_id, email: lead.user_id === 17 ? null : comLeadEmail(lead.user_id) } };
   }
   function comLeadProfile(state, cid, uid) { // ParticipantProfile visible in the club (CommunityOfferController.php:208-216)
     var p = comVisibleProfile(state, cid, uid);
@@ -10848,7 +10848,7 @@
   }
   // TelegramMiniAppLaunch::entry with a reserved host: the demo carries no real Telegram address.
   function admTelegramLink(slug, token) {
-    return 'https://telegram.example.test/clubhub_demo?startapp=v1_' + btoa(JSON.stringify([slug, token])).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return 'https://telegram.example.test/zhivo_demo?startapp=v1_' + btoa(JSON.stringify([slug, token])).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
   // accessFor(state, cid) → AccessSettings (lib/types.ts:37): {community_id, mode, checklist (null when never configured),
   // catalogue (admission checklist items), entry_url, telegram_entry_url, admission_readiness, payment_readiness}.
