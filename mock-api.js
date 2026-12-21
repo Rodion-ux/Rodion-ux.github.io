@@ -7922,8 +7922,26 @@
   }
 
   /* ---------- attachments ---------- */
+  // A synthetic document of several pages, so that paging can be tried on the stage.
+  function matPdf(count) {
+    var kids = [], objects = ['', ''], pdf = '%PDF-1.4\n', offsets = [];
+    for (var i = 0; i < count; i++) {
+      var text = 'BT /F1 26 Tf 48 520 Td (Synthetic demo document) Tj /F1 16 Tf 0 -36 Td (Page ' + (i + 1) + ' of ' + count + ') Tj ET', n = 4 + i * 2;
+      for (var line = 0; line < 9; line++) text += ' 0.88 g 48 ' + (430 - line * 40) + ' ' + (line % 3 === 2 ? 210 : 324) + ' 12 re f';
+      kids.push(n + ' 0 R');
+      objects[n - 1] = '<</Type/Page/Parent 2 0 R/MediaBox[0 0 420 595]/Contents ' + (n + 1) + ' 0 R/Resources<</Font<</F1 3 0 R>>>>>>';
+      objects[n] = '<</Length ' + text.length + '>>stream\n' + text + '\nendstream';
+    }
+    objects[0] = '<</Type/Catalog/Pages 2 0 R>>';
+    objects[1] = '<</Type/Pages/Kids[' + kids.join(' ') + ']/Count ' + count + '>>';
+    objects[2] = '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>';
+    objects.forEach(function (body, index) { offsets.push(pdf.length); pdf += (index + 1) + ' 0 obj' + body + 'endobj\n'; });
+    var xref = pdf.length;
+    pdf += 'xref\n0 ' + (objects.length + 1) + '\n0000000000 65535 f \n' + offsets.map(function (o) { return ('0000000000' + o).slice(-10) + ' 00000 n \n'; }).join('') + 'trailer<</Size ' + (objects.length + 1) + '/Root 1 0 R>>\nstartxref\n' + xref + '\n%%EOF';
+    return typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(pdf) : pdf;
+  }
   function matAttachment(rec) {
-    if (rec.file_mime === 'application/pdf') return { bytes: matBytes(DEMO_PDF), type: 'application/pdf' };
+    if (rec.file_mime === 'application/pdf') return { bytes: matPdf(4), type: 'application/pdf' };
     if (matPreviewKind(rec) === 'image') return { bytes: matBytes(DEMO_IMAGE), type: 'image/svg+xml' };
     var text = 'Синтетический файл демо-стенда: ' + (rec.file_name || 'материал') + '\n';
     return { bytes: typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(text) : text, type: rec.format === 'video' ? 'video/mp4' : 'application/octet-stream' };
@@ -8390,9 +8408,8 @@
     if (!matAccessible(state, cid, rec, CURRENT_USER_ID)) return forbidden('Требуется покупка материала.');
     if ((rec.format !== 'file' && rec.format !== 'video') || !rec.file_path || !rec.file_name) return notFound();
     if (!rec.download_allowed) return forbidden('Автор отключил скачивание этого материала.');
-    // The real grant URL is on the app origin; a static demo has no such download, so the host is synthetic.
-    var token = (matHash('grant:' + rec.id + ':' + now()) + matHash('grant2:' + now())).replace(/[^a-z0-9]/g, '').slice(0, 64);
-    return ok({ url: 'https://example.test/api/native-material-download/' + token, file_name: rec.file_name }, { 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' });
+    // A static demo has no server to hand a file to Telegram: say so instead of a grant that can only fail.
+    return fail(409, 'На тестовом стенде файлы не скачиваются. Документ можно прочитать здесь.', { code: 'download_unavailable' });
   });
 
   /* ---------- participant: curriculum ---------- */
@@ -11930,6 +11947,7 @@
     'mentions': clubBase + '/feed/mentions',
     'materials': clubBase + '/materials',
     'material-detail': clubBase + '/materials/1',
+    'material-file': clubBase + '/materials/3',
     'offer': clubBase + '/offer',
     'about-author': clubBase + '/author',
     'own-profile': clubBase + '/profile',
