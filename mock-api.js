@@ -295,7 +295,8 @@
     var all = [COMMUNITIES[1], COMMUNITIES[2]].map(function (c) { return sessionCommunity(c, state); });
     return {
       // IndependentAuth.php:93 — the user carries only id/email/is_platform_admin/can_manage_finance (no name).
-      user: { id: u.id, email: MODE.loginEmail || CURRENT_EMAIL, is_platform_admin: false, can_manage_finance: false },
+      // state.phoneOnly: test key, a phone sign-in without an email (users.email is nullable).
+      user: { id: u.id, email: state && state.phoneOnly === true ? null : MODE.loginEmail || CURRENT_EMAIL, is_platform_admin: false, can_manage_finance: false },
       csrf_token: 'demo-csrf',
       communities: all,
       // ParticipantEntry::eligibleCommunities (ParticipantEntry.php:10-16): every non-blocked community the user
@@ -6499,6 +6500,9 @@
         going_day_reminder: false, going_hour_reminder: false, created_at: evIso(evMonthMs(-3, 20, 8, 0)) }),
       ev({ id: 105, community_id: 1, title: 'Разбор лендингов участников', cover: '🧩', starts_at: evIso(evMonthMs(-1, 5, 16, 0)), tz: 'Europe/Moscow', format: 'online', stream_url: 'https://example.test/landing-review', capacity: 25,
         audience: 'Участники, которые запускают лендинг в ближайший месяц.', created_at: evIso(evMonthMs(-2, 22, 10, 0)), deleted_at: evIso(evMonthMs(-1, 3, 9, 30)) }),
+      ev({ id: 106, community_id: 1, title: 'Мастер-класс: первые продажи', cover: '💬', starts_at: evIso(evMonthMs(1, 22, 16, 0)), tz: 'Europe/Moscow', format: 'online', stream_url: 'https://example.test/masterclass', capacity: 20, price_minor: 150000,
+        audience: 'Те, у кого есть продукт и ещё нет стабильных продаж.', preparation: 'Опишите своего клиента и последний разговор с ним.',
+        agenda: 'Разбор переговоров, практика в парах и ответы на вопросы.', created_at: evIso(evMonthMs(-1, 24, 9, 0)) }),
       ev({ id: 201, community_id: 2, title: 'Знакомство участников: кто мы и что строим', cover: '🤝', starts_at: evIso(evMonthMs(1, 15, 15, 0)), tz: 'Europe/Moscow', format: 'offline', location: 'Санкт-Петербург, место уточняется', capacity: 12,
         audience: 'Новые участники второго сообщества.', agenda: 'Каждый рассказывает о себе за две минуты, затем свободное общение.', created_at: evIso(evMonthMs(0, 1, 9, 0)) }),
       ev({ id: 202, community_id: 2, title: 'Онлайн-созвон по запуску второго потока', starts_at: evIso(evMonthMs(1, 22, 17, 0)), tz: 'Asia/Novosibirsk', format: 'online', stream_url: 'https://example.test/second-call',
@@ -6523,6 +6527,7 @@
         row(5034, 22, 'maybe', s103 - 5 * DAY), row(5035, 23, 'no', s103 - 4 * DAY)],
       104: [],
       105: [row(5041, 4, 'going', s105 - 10 * DAY), row(5042, 24, 'maybe', s105 - 9 * DAY)],
+      106: [row(5061, 3, 'going', t - 5 * DAY), row(5062, 5, 'going', t - 4 * DAY)],
       201: [row(5051, 31, 'going', s201Ago - 3 * DAY), row(5052, 32, 'going', s201Ago - 2 * DAY), row(5053, 33, 'going', s201Ago - DAY), row(5054, 34, 'maybe', s201Ago), row(5055, 35, 'no', s201Ago + evHourMs)],
       202: []
     };
@@ -8621,7 +8626,7 @@
 
   var COM_SELLER = 12; // sole author of clubs 1 and 2 = PaymentAccess::seller (PaymentAccess.php:41-45)
   var COM_BPS = 1000; // config/billing.php:14 commission_bps
-  var COM_CHECKOUT = 'https://checkout.example.test/p/'; // synthetic provider page: shown as a resume link, never followed
+  var COM_CHECKOUT = 'https://checkout.example.test/p/'; // synthetic provider page: following the link pays and returns to the app (comFollowCheckout)
   var COM_TARIFF_ID_OFFSET = 5000; // tariffs created here: 5001+ (50-materials numbers its material tariffs from 1001)
   var COM_LONG_WORD = new Array(8).join('Продуктоваягипотеза').slice(0, 120); // one unbroken 120-character word
   var COM_SEED_INN = '771234567890'; // synthetic: fails the INN checksum on purpose
@@ -8834,7 +8839,7 @@
         1: [{
           id: 1, community_id: 1, title: 'Индивидуальный продуктовый разбор',
           description: 'За 90 минут разберём ваш продукт вместе: от гипотезы ценности до первых платящих клиентов.\n\nЧто входит:\n— аудит позиционирования и оффера;\n— разбор воронки и ключевых метрик;\n— план экспериментов на ближайшие четыре недели.\n\nПосле встречи пришлю конспект с решениями и списком задач.',
-          terms: 'Встреча проходит онлайн в течение двух недель после заявки. Перенести её можно один раз, не позднее чем за сутки.',
+          terms: 'Встреча проходит онлайн в течение двух недель после оплаты. Перенести её можно один раз, не позднее чем за сутки.',
           status: 'published', created_at: isoAt(-45, 11, 0), updated_at: isoAt(-6, 15, 20),
           media: [{ id: '5f0c7a52-3d1e-4c8b-9a61-2b7e4d9c1a01', kind: 'image' }]
         }],
@@ -8983,12 +8988,13 @@
     });
     return out;
   }
-  // ?case=paid: entry tariffs 22/23 and an offer tariff 11 (4 000 ₽) for offer 1 unless offerTariffs sells it.
+  // Offer 1 is sold for 4 000 ₽ (tariff 11) unless offerTariffs holds its own row; an inactive row there makes it free.
+  // ?case=paid adds entry tariffs 22/23.
   function comPaidExtras(state, cid) {
-    if (!isPaidCase() || Number(cid) !== 1) return [];
+    if (Number(cid) !== 1) return [];
     var stored = communityMap(state, 'tariffs', 1).map(function (t) { return Number(t.id); });
     var created = isoAt(-30, 10, 0);
-    var rows = [comTariffRow(22, 1, 'subscription', 1, 'Полгода', 890000, 6, created), comTariffRow(23, 1, 'subscription', 1, 'Год', 1190000, 12, created)]
+    var rows = (isPaidCase() ? [comTariffRow(22, 1, 'subscription', 1, 'Полгода', 890000, 6, created), comTariffRow(23, 1, 'subscription', 1, 'Год', 1190000, 12, created)] : [])
       .filter(function (t) { return stored.indexOf(t.id) < 0; });
     var sold = comOfferTariffEntries(state).some(function (e) { return e.cid === 1 && Number(e.tariff.subject_id) === 1; });
     if (!sold && comFindOffer(state, 1, 1)) rows.push(comTariffRow(11, 1, 'offer', 1, 'Индивидуальный продуктовый разбор', 400000, null, created));
@@ -9153,7 +9159,7 @@
       // Entry payments continue to activation; members return to the club home (entry destination).
       // PaymentAccess.php:23-26 — the participant entry destination (15-participant partDestination: goal step while the
       // activation is unstarted, otherwise the club home).
-      var dest = typeof partDestination === 'function' ? comTry(function () { return partDestination(state, c); }, null) : null;
+      var dest = p.entry && typeof partDestination === 'function' ? comTry(function () { return partDestination(state, c); }, null) : null;
       if (dest) return { href: dest, label: 'Продолжить в сообществе' };
       return p.entry ? { href: '/participant/entry/' + c.slug + '?activation=goal', label: 'Продолжить в сообществе' } : { href: '/app/communities/' + cid + '/dashboard', label: 'Продолжить в сообществе' };
     }
@@ -9167,10 +9173,11 @@
       id: p.id, kind: p.kind, subject_id: p.subject_id, status: p.status, fulfillment_status: p.fulfillment_status, fulfillment_error: p.fulfillment_error,
       amount_minor: p.amount_minor, period_months: p.period_months, currency: p.currency,
       // Stored pending payments expose the synthetic provider page; the SPA shows it as a resume link after reconcile
-      // (demo-journeys.ts:175 waits for it and never follows it). POST answers null so nothing redirects.
+      // (following it pays, comFollowCheckout). POST answers null so nothing redirects.
       confirmation_url: p.stored && p.status === 'pending' ? COM_CHECKOUT + p.id : null,
       expires_at: p.kind === 'event' ? p.expires_at : null, onward: comOnward(state, p),
-      entry_return: p.kind === 'subscription' && p.subject_id === p.community_id && c ? '/participant/entry/' + c.slug + '?payment_id=' + p.id : null,
+      // The demo participant has an unstarted activation, so the entry page would send a renewing member to the newcomer's goal step.
+      entry_return: p.entry && p.kind === 'subscription' && p.subject_id === p.community_id && c ? '/participant/entry/' + c.slug + '?payment_id=' + p.id : null,
       access_revoked: Boolean(p.access_revoked_at)
     };
   }
@@ -9188,6 +9195,39 @@
     // PaymentAccess::synchronize: a fulfilled event purchase makes the buyer "going" (PaymentAccess.php:242).
     if (p.kind === 'event' && typeof evApplyEventPurchase === 'function') comTry(function () { evApplyEventPurchase(state, p.subject_id); return true; }, null);
   }
+
+  // A purchase made on the demo lives until the app is opened again, so the unpaid path can be walked every time.
+  function comLaunch() {
+    var session = typeof sessionStorage !== 'undefined' ? sessionStorage : null, id = null;
+    try { id = session && session.getItem('clubhub_tma_demo_launch'); if (session && !id) { id = now() + '-' + Math.random(); session.setItem('clubhub_tma_demo_launch', id); } } catch (e) { id = null; }
+    return id;
+  }
+  function comForgetPurchases(state) {
+    var launch = comLaunch();
+    if (!launch || !Array.isArray(state.payments)) return false;
+    var old = state.payments.filter(function (p) { return p && !p.base && !p.entry && p.checks !== undefined && p.launch !== launch; });
+    if (!old.length) return false;
+    state.payments = state.payments.filter(function (p) { return old.indexOf(p) < 0; });
+    old.forEach(function (p) {
+      var rows = communityMap(state, 'ledger', p.community_id);
+      for (var i = rows.length - 1; i >= 0; i--) if (rows[i].payment_id === p.id) rows.splice(i, 1);
+      var key = String(p.subject_id);
+      if (p.kind === 'event' && isPlainObject(state.rsvpByEvent) && Array.isArray(state.rsvpByEvent[key])) state.rsvpByEvent[key] = state.rsvpByEvent[key].filter(function (r) { return r && Number(r.user_id) !== CURRENT_USER_ID; });
+    });
+    return true;
+  }
+  // «Продолжить оплату» in a browser: no provider page exists on the demo, so the payment is captured and the page checks its status.
+  function comFollowCheckout(event) {
+    var link = event.target && event.target.closest ? event.target.closest('a[href^="' + COM_CHECKOUT + '"]') : null;
+    if (!link) return;
+    event.preventDefault(); event.stopPropagation();
+    var state = loadState(), stored = comStoredPayment(state, link.href.slice(COM_CHECKOUT.length));
+    if (!stored) return;
+    if (stored.status === 'pending') { comCapture(state, stored); saveState(state); }
+    var check = Array.prototype.filter.call(document.querySelectorAll('button'), function (b) { return /^Проверить (оплату|статус)$/.test(b.textContent.trim()) && b.offsetParent; })[0];
+    if (check) check.click();
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', comFollowCheckout, true);
 
   /* ---------- subscription ---------- */
   // Subscription agreement 1 belongs to base payment 901; demo entry/renewal payments are one-time and create no agreement.
@@ -9504,8 +9544,8 @@
     return u ? u.name : 'Участник';
   }
   function comLeadEmail(uid) { var u = userById(uid); return uid === CURRENT_USER_ID ? (MODE.loginEmail || CURRENT_EMAIL) : (u ? u.email : null); }
-  function comLeadRow(state, cid, lead) { // CommunityOfferController.php:178-187; telegram contact omitted in the demo (no handles)
-    return { id: lead.id, user_id: lead.user_id, created_at: lead.created_at, seen_at: lead.seen_at || null, display_name: comLeadName(state, cid, lead.user_id), contacts: { telegram: null, email: comLeadEmail(lead.user_id) } };
+  function comLeadRow(state, cid, lead) { // CommunityOfferController.php:178-187; invented handles on a reserved host (a t.me one could be a real person); one lead signed in with a phone and has no email
+    return { id: lead.id, user_id: lead.user_id, created_at: lead.created_at, seen_at: lead.seen_at || null, display_name: comLeadName(state, cid, lead.user_id), contacts: { telegram: 'https://telegram.example.test/clubhub_demo_' + lead.user_id, email: lead.user_id === 17 ? null : comLeadEmail(lead.user_id) } };
   }
   function comLeadProfile(state, cid, uid) { // ParticipantProfile visible in the club (CommunityOfferController.php:208-216)
     var p = comVisibleProfile(state, cid, uid);
@@ -9663,7 +9703,8 @@
       if (seats.own === 'going') return conflict('Вы уже записаны.');
       if (seats.capacity !== null && seats.occupied >= seats.capacity) return conflict('Свободных мест нет.');
     } else if (kind === 'subscription') { // PaymentCheckout.php:104-131
-      if (subject !== cid || comAccessMode(state, cid) !== 'paid') return notFound();
+      // The server sells subscriptions in paid mode only; the demo lists them in every mode (comSellable), so whatever it lists can be bought.
+      if (subject !== cid || (comAccessMode(state, cid) !== 'paid' && !(member && comSubscriptionTariffs(state, cid).length))) return notFound();
       if (comPendingSubscription(state, cid)) return conflict('У вас уже есть платёж. Обновите страницу, чтобы проверить его статус.');
       if (entryCheckout && member) return conflict('Проверьте актуальный доступ к сообществу.');
       tariff = comSubscriptionTariffs(state, cid).filter(function (t) { return t.id === comInt(body.accepted_tariff_id); })[0] || null;
@@ -9706,7 +9747,7 @@
       amount_minor: amount, commission_minor: commission, author_minor: amount - commission, currency: 'RUB', period_months: months, period_start: start, period_end: end,
       status: 'pending', fulfillment_status: 'pending', fulfillment_error: null, access_revoked_at: null,
       expires_at: kind === 'event' ? new Date(now() + 15 * 60000).toISOString() : null, // 15-minute seat reservation
-      created_at: at, updated_at: at, captured_at: null, retry_payment_id: retryId, entry: kind === 'subscription' && entryCheckout && !member, checks: 0
+      created_at: at, updated_at: at, captured_at: null, retry_payment_id: retryId, entry: kind === 'subscription' && entryCheckout && !member, checks: 0, launch: comLaunch()
     });
     ctx.save();
     // The real response carries the provider confirmation URL and the SPA would leave for it; the demo returns null
@@ -10072,7 +10113,7 @@
     var input = comTariffInput(state, cid, ctx.body);
     if (input.error) return input.error;
     var data = input.data, at = comNowIso();
-    if (isPaidCase()) comMaterializePaid(state);
+    comMaterializePaid(state);
     if (data.kind === 'material' && comMaterialState(state, cid, data.subject_id)) return conflict('Тариф изменился. Обновите его данные перед сохранением.'); // MaterialTariff.php:61-62
     comDeactivate(state, cid, data, null);
     var row = comTariffRow(COM_TARIFF_ID_OFFSET + nextId(state, 'comTariff'), cid, data.kind, data.subject_id, data.title, data.amount_minor, data.period_months, at);
@@ -10094,7 +10135,7 @@
     if (!existing) return notFound();
     if (existing.archived_at) return conflict('Тариф уже в архиве. Обновите список тарифов.');
     if (existing.kind !== data.kind || existing.subject_id !== data.subject_id) return fail(422, 'Нельзя изменить назначение существующего тарифа. Создайте новый тариф.');
-    if (isPaidCase()) comMaterializePaid(state);
+    comMaterializePaid(state);
     var at = comNowIso(), row;
     if (data.kind === 'material') { // MaterialTariff::save with version check (BillingTariffController.php:58-63, MaterialTariff.php:58-63)
       var v = comValidate(ctx.body, { version: ['required', 'string', 'size:64'] });
@@ -10126,7 +10167,7 @@
     if (comHasErrors(v)) return invalid(v);
     if (!existing.archived_at) {
       if (comTariffVersion(existing) !== ctx.body.version) return conflict('Тариф изменился. Обновите список перед архивацией.');
-      if (isPaidCase()) comMaterializePaid(state);
+      comMaterializePaid(state);
       var row = comWritableTariff(state, cid, existing);
       if (!row) return notFound();
       var at = comNowIso();
@@ -10805,15 +10846,19 @@
     }).map(function (t) { return { id: t.id, title: t.title, amount_minor: t.amount_minor, period_months: t.period_months, one_time: Boolean(t.one_time) }; });
     return { status: tariffs.length ? 'ready' : 'not_configured', tariffs: tariffs };
   }
+  // TelegramMiniAppLaunch::entry with a reserved host: the demo carries no real Telegram address.
+  function admTelegramLink(slug, token) {
+    return 'https://telegram.example.test/clubhub_demo?startapp=v1_' + btoa(JSON.stringify([slug, token])).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
   // accessFor(state, cid) → AccessSettings (lib/types.ts:37): {community_id, mode, checklist (null when never configured),
-  // catalogue (admission checklist items), entry_url, telegram_entry_url:null, admission_readiness, payment_readiness}.
+  // catalogue (admission checklist items), entry_url, telegram_entry_url, admission_readiness, payment_readiness}.
   function accessFor(state, cid) {
     var c = communityById(cid);
     if (!c) return null;
     var s = admSettingsRow(state, c.id);
     return {
       community_id: c.id, mode: admMode(state, c.id), checklist: Array.isArray(s.checklist) ? s.checklist.slice() : null,
-      catalogue: clone(ADM_CATALOGUE), entry_url: '/participant/entry/' + c.slug, telegram_entry_url: null,
+      catalogue: clone(ADM_CATALOGUE), entry_url: '/participant/entry/' + c.slug, telegram_entry_url: admTelegramLink(c.slug, null),
       admission_readiness: { platform_documents_ready: true, missing_platform_documents: [] },
       payment_readiness: admPaymentReadiness(state, c.id)
     };
@@ -11822,7 +11867,7 @@
     var inv = { id: nextId(state, 'invitation'), community_id: cid, created_at: admPgTime(now()), expires_at: body.expires_at ? admPgTime(Date.parse(body.expires_at)) : null, use_limit: body.use_limit === undefined || body.use_limit === null ? null : Number(body.use_limit), use_count: 0, revoked_at: null, token_digest: admHash(token, 64), redemptions: [] };
     admList(state, 'invitations', cid).push(inv);
     ctx.save();
-    return created({ invitation: admInvitationMeta(inv), link: '/participant/entry/' + communityById(cid).slug + '#invite=' + token, telegram_link: null, link_recoverable: true });
+    return created({ invitation: admInvitationMeta(inv), link: '/participant/entry/' + communityById(cid).slug + '#invite=' + token, telegram_link: admTelegramLink(communityById(cid).slug, token), link_recoverable: true });
   });
   on('DELETE', '/admin/communities/:cid/participant-invitations/:id', function (ctx) {
     var g = admGuard(ctx, ADM_TEXT.identity); if (g) return g;
@@ -11987,6 +12032,7 @@
     MODE.demoCase = current.searchParams.get('case');
     var state = loadState();
     if (STORE && !STORE.getItem(STATE_KEY)) saveState(state); // first load: persist full defaults (tests read keys back)
+    if (comForgetPurchases(state)) saveState(state);
     var session = typeof sessionStorage !== 'undefined' ? sessionStorage : null;
     if (to && Object.prototype.hasOwnProperty.call(routes, to)) {
       MODE.route = to;
