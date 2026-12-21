@@ -4947,6 +4947,8 @@
   }
   /** pplRosterTotal(state, cid) -> number: CRM «Все» total (non-removed roster rows) for A/analytics members.total. */
   function pplRosterTotal(state, cid) { return pplRosterIds(cid).filter(function (uid) { return !pplMember(state, cid, uid).removed_at; }).length; }
+  // CommunityAnalyticsController members.active — the CRM «Активные» filter (status = active, not removed).
+  function pplActiveTotal(state, cid) { return pplRosterIds(cid).filter(function (uid) { var r = pplCrmRow(state, cid, uid); return !r.removed && r.status === 'active'; }).length; }
 
   /* ---------- participant: catalog and member page (ParticipantProfileController.php:252-373) ---------- */
   on('GET', '/participant/communities/:cid/members', function (ctx) {
@@ -5456,6 +5458,15 @@
     var price = m.price_minor || m.amount_minor || (isPlainObject(m.price) ? m.price.amount_minor : 0) || (isPlainObject(m.tariff) ? m.tariff.amount_minor : 0);
     return Number(price) > 0;
   }
+  // CommunityCrm::member purchased — a live material purchase by THIS member in this community
+  // (PaymentAccess::fulfilledPurchases: succeeded, fulfilled, not revoked).
+  function pplMaterialPurchased(state, cid, uid, id) {
+    var list = typeof paymentsFor === 'function' ? paymentsFor(state) : (Array.isArray(state.extraPayments) ? state.extraPayments : []);
+    return (Array.isArray(list) ? list : []).some(function (p) {
+      return isPlainObject(p) && p.kind === 'material' && Number(p.subject_id) === id && Number(p.community_id || 1) === Number(cid)
+        && Number(p.buyer_user_id) === Number(uid) && p.status === 'succeeded' && (p.fulfillment_status || 'completed') === 'completed' && !p.access_revoked_at;
+    });
+  }
   function pplCrmMember(state, cid, uid) { // member() :120-137
     var row = pplCrmRow(state, cid, uid);
     var profile = {};
@@ -5474,7 +5485,7 @@
     row.materials = pplMaterials(state, cid).map(function (m) {
       var id = Number(m.id);
       var manual = Array.isArray(external) ? Boolean(externalGrant[id]) : granted.indexOf(id) >= 0;
-      return { id: id, title: String(m.title || ''), status: m.status || 'published', manual_granted: manual, paid: pplMaterialPaid(m) };
+      return { id: id, title: String(m.title || ''), status: m.status || 'published', manual_granted: manual, paid: pplMaterialPaid(m), purchased: pplMaterialPurchased(state, cid, uid, id) };
     }).sort(function (a, b) { return pplCompare(a.title, b.title) || a.id - b.id; });
     return { member: row, calculated_at: pplCalculatedAt() };
   }
@@ -11316,7 +11327,7 @@
       launch: admLaunch(state, cid),
       admission_readiness: { platform_documents_ready: true, missing_platform_documents: [] },
       calculated_at: admIso(calculated), cutoff: admIso(cutoff), stale: false, calculation_status: 'ready',
-      members: { total: total, active7: active7 },
+      members: { total: total, active: typeof pplActiveTotal === 'function' ? Number(pplActiveTotal(state, cid)) || 0 : total, active7: active7 },
       weekly: { posts: recent.length, rsvp: Math.max(0, Math.floor(admNum(a.rsvp7))), matches: Math.max(0, Math.floor(admNum(a.matches7))) },
       funnel: funnel, qualification: qualification,
       policy: {
